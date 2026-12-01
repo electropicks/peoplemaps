@@ -575,6 +575,11 @@ the same `PUT /v1/logs/{batch}/{name}.enc`, the same sealing, the same 30 days. 
   off and on makes a new one. With the switch off no file has one.
 - **What the server can still see**, more often than with a tap: that a file arrived, its size, its name (a trip's start time
   and mode, or a day), the hour, and the App Attest key behind the token (4.5).
+- **The nightly pull.** `Scripts/nightly-logs.sh`, run by a launchd job on the owner's Mac at 03:40 (installed once with
+  `Scripts/install-nightly-logs.sh`, removed with `--remove`), runs `npm run pull-logs`, so a sent file usually leaves the
+  server within a day. It then deletes pulled folders older than 365 days from `~/atrium/peoplemaps/logs`, the 12 months of
+  `Docs/PRIVACY.md`, and writes what it did to `nightly.log` there. It needs the Mac awake, its wrangler login and the log key
+  in its Keychain; launchd runs a missed night at the next wake. `--dry-run` lists and changes nothing.
 - **Where the App Attest check is missing** (the Simulator) the switch is disabled and the page says the device can't send logs.
 - **Not built:** a reduced file without exact endpoints for other testers. Until it is, this is meant for the owner's phone.
 - **Privacy manifest.** `App/PrivacyInfo.xcprivacy` declares these data types as not linked. Whether a contributor ID that ties
@@ -695,7 +700,8 @@ Backend/
   wrangler.jsonc          see 7.2
   migrations/0001_init.sql, 0002_attest.sql, 0003_logs.sql
   scripts/file-issue.ts   the hand-filing tool (6); never deployed
-  scripts/pull-logs.ts    copies sent logs to the owner's Mac and deletes them from the server (4.8); never deployed
+  scripts/pull-logs.ts    copies sent logs to the owner's Mac and deletes them from the server (4.8); never deployed;
+                          Scripts/nightly-logs.sh runs it every night (4.9)
   src/index.ts            the only Cloudflare-specific entry: builds Deps from env, routes, runs the cron
   src/deps.ts             Deps { store, limits, clock, vars }; the interfaces handlers take
   src/store.ts            installs and reports, plain SQL over a run/all/batch shim
