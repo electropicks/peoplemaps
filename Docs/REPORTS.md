@@ -468,7 +468,8 @@ Range, If-Range, If-None-Match, If-Match              // optional
 ### 4.8 Sending the trip logs
 
 The usage log and the detailed log (11) can be sent to the server with one tap, **Send to PeopleMaps** on each log's page in
-Settings, next to Share. Nothing is sent on a timer or in the background. Each file is encrypted on the phone to the owner's
+Settings, next to Share. Nothing is sent on a timer or in the background unless the person turned on "Send trip logs
+automatically" (4.9), which is off by default. Each file is encrypted on the phone to the owner's
 key, so the server holds bytes it cannot read. Code: `Backend/src/logs.ts`, `Core/LogUpload.swift`, `Core/SealedBox.swift`,
 `App/Settings/TripLogs.swift` (`LogSender`), `LogKey/main.swift`.
 
@@ -537,6 +538,51 @@ X-Delete-Secret: <hex>                // the secret itself
   collected, not linked, not tracking, purpose `AppFunctionality`. App Store Connect's answers must say the same.
 - **Tested** in `test/logs.test.ts` against an in-memory bucket and in `Tests/LogUploadTests.swift` with a fake Worker. Real
   R2 is not exercised.
+
+### 4.9 Sending trip logs automatically
+
+An opt-in switch, **Send trip logs automatically**, on the Detailed log page, shown only while "Keep a detailed log" is on and
+off by default. With it on, the app sends finished detailed-log files with no tap. It is the pipeline's first step: the
+maintainer's Mac pulls the files nightly and measures the time estimates against them. The server side is 4.8's, unchanged:
+the same `PUT /v1/logs/{batch}/{name}.enc`, the same sealing, the same 30 days. Code: `Core/LogUploadQueue.swift`,
+`App/Reports/AutoLogSender.swift`.
+
+- **Turning it on** asks first. The dialog says what will be sent (each finished trip and recording and each day's app-use
+  file, with exact places and search text), that it goes without asking again, on Wi-Fi unless cellular is allowed, encrypted
+  so only the maintainer can read it, kept by the server for up to 30 days, and that new files carry a random ID. Only
+  **Turn On** sets the switch.
+- **What is queued.** Trips (`trip-…`) and recordings (`rec-…`) once they are no longer being written, and app-use files
+  (`use-…`) of days before today. Never the usage log, and never a file whose contents Send to PeopleMaps or the queue already
+  sent. A file over the server's 25 MB is not queued.
+- **The queue** is a folder in Application Support, `log-upload-queue.d`, excluded from backup: `queue.json` and each waiting
+  file already sealed, under `<batch>/<name>.enc`. Files queued within 24 hours share a batch and its delete secret.
+- **Sending.** A background `URLSession` (`electrocorp.peoplemaps.logs`) uploads the sealed files; iOS chooses when, and can
+  finish an upload while the app is suspended. Requests refuse cellular unless **Use cellular data** is on. The queue is
+  looked at when a trip or recording ends, when the app comes to the front and when the switch goes on. That is also the only
+  time a token is fetched (4.5); nothing runs on a timer of the app's own.
+- **The token** is fixed when an upload is created. If the upload runs after the token's 24 hours the Worker answers 401: the
+  app discards the token, and the file goes again with a fresh one the next time the queue is looked at.
+- **Failures.** No answer, a 429 or a 5xx waits 5 minutes, then doubles up to 6 hours (or the server's `Retry-After` when
+  longer). A 400, 404, 409 or 413 gives the file up. A file that has waited 14 days is given up. A file given up stays in the
+  log on the phone, is not queued again, and can still be shared or sent by hand.
+- **After a send** the file's hash and its batch are kept where Send to PeopleMaps keeps them (4.8), so the file is not sent
+  again by hand and **Delete sent logs** reaches it. What Delete sent logs removed from the server is never queued again.
+- **Turning it off** (or turning the detailed log off) cancels uploads in flight, deletes the sealed copies that wait and
+  forgets the contributor ID. What was already sent stays until deleted or expired.
+- **Contributor ID.** While the switch is on, each new trip and recording header has `contributor`, a random UUID made on
+  the phone, and each new day's app-use file begins with a `contributor` event. It lets the maintainer tell one tester's trips
+  from another's. It is inside the sealed file, so the request and the server still carry no install ID. Turning the switch
+  off and on makes a new one. With the switch off no file has one.
+- **What the server can still see**, more often than with a tap: that a file arrived, its size, its name (a trip's start time
+  and mode, or a day), the hour, and the App Attest key behind the token (4.5).
+- **Where the App Attest check is missing** (the Simulator) the switch is disabled and the page says the device can't send logs.
+- **Not built:** a reduced file without exact endpoints for other testers. Until it is, this is meant for the owner's phone.
+- **Privacy manifest.** `App/PrivacyInfo.xcprivacy` declares these data types as not linked. Whether a contributor ID that ties
+  one install's trips together changes that answer is open, and is settled before a build with this switch goes to other
+  testers.
+- **Tested** in `Tests/LogUploadQueueTests.swift` (what is queued, sealing, the request, backoff, giving up, cancelling) and
+  `ReportsUITests` (off by default, only offered with the detailed log on, disabled in the Simulator). The background session
+  and a real upload need a phone.
 
 ## 5. D1 schema, retention
 
@@ -904,7 +950,7 @@ of the start and destination and a 550 m cell for a marked moment, as in 2.2. "W
   phone, to answer where a drive waits (for example at a left turn because the street it turns onto is backed up), how real
   speeds compare with the estimates, and how the app is used. Off by default; the "Keep a detailed log" switch, on the
   Detailed log page in Settings (Trip logs), is separate from the usage log. With it off nothing is recorded or held in memory and guidance runs as before. Recording
-  never touches the network; the files leave only by Share or by Send to PeopleMaps on that page (4.8). Trips record the fixes guidance already receives; only a manual recording (below) asks for more, and
+  never touches the network; the files leave only by Share, by Send to PeopleMaps on that page (4.8), or, when that switch is on, by automatic sending (4.9). Trips record the fixes guidance already receives; only a manual recording (below) asks for more, and
   only for the `location` background mode, with the same When-In-Use permission. It holds exact places, so it is meant for
   a private build and is not part of what a report contains.
   - **Folder** `drive-log.d` in Application Support (a separate `-uitests` copy under `--ui-testing`), excluded from
@@ -922,7 +968,7 @@ of the start and destination and a 550 m cell for a marked moment, as in 2.2. "W
     - `event`, with a name and values: `device` (thermal state and low power, at the start and when either changes),
       `maneuver` (step reached, with the instruction), `off_route` (metres, whether it started a reroute), `reroute` (the
       new route in full), `spoken` (the line the voice was given, and whether muted), `mute`, `overview`, `background`,
-      `foreground`, `arrived`, `start_failed` and `end` (reason, length, fix count). Long stops are not detected live; the
+      `foreground`, `arrived`, `flag` (the Flag button was tapped), `start_failed` and `end` (reason, length, fix count). Long stops are not detected live; the
       report script finds them from the fixes.
     - **Length rule**: a trip that ends in under `DriveLog.minimumTripSeconds` (3 minutes) is deleted when it ends. Route
       switching does not happen in guidance, so it is logged only in app use (`route_selected`).

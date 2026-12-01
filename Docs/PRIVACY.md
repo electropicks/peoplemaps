@@ -15,6 +15,7 @@ one is wrong and gets fixed.
 - Nothing leaves your phone unless you tap **Send** on a report you have
   read, **Download King County** in Settings (see Downloading a bigger map),
   **Send to PeopleMaps** on a trip log you chose to keep (see Sending a trip log),
+  turn on **Send trip logs automatically** (off unless you turn it on; see the same section),
   open a route in Google Maps or Apple Maps or share it as GPX (see Opening a route in
   another app), or share or paste a short link from Apple Maps or Google Maps into
   PeopleMaps (see Links from other maps apps).
@@ -27,8 +28,8 @@ one is wrong and gets fixed.
 - You can see, export and delete everything on the phone, and delete what you
   sent from our server (see Deleting for the limits). The app contacts the
   server only when you tap Send, Check status or Delete my reports, when it
-  downloads map data for a region, or when you tap Send to PeopleMaps on a trip
-  log. A region download sends only Apple's check
+  downloads map data for a region, when you tap Send to PeopleMaps on a trip
+  log, or, if you turned on Send trip logs automatically, to send finished trip logs. A region download sends only Apple's check
   that this is a genuine copy of the app and the name of the file it wants.
   For 90 days the server keeps that check's key ID and public key, whether the
   build was a development one, and the hour; they identify this install of the
@@ -36,7 +37,7 @@ one is wrong and gets fixed.
 
 > **Alpha builds.** No server is deployed yet, so nothing below about sending to our server happens: a report is a
 > `.json` file you share yourself from the share sheet (for example to iCloud Drive), after seeing what is in it. For reports the app
-> contacts no server; a map download and Send to PeopleMaps on a trip log do (both below). See `Docs/REPORTS.md` section 11.
+> contacts no server; a map download, Send to PeopleMaps on a trip log and, if you turn it on, automatic sending do (all below). See `Docs/REPORTS.md` section 11.
 
 ## What the app keeps on your phone
 
@@ -170,8 +171,8 @@ PeopleMaps sends nothing to us when you do any of this, and reads nothing back f
 ## Sending a trip log
 
 The usage log and the detailed log are off unless you turn them on, and they stay on the phone unless you share them or
-tap **Send to PeopleMaps** on the log's page in Settings. That button is the only thing that sends a log; nothing is sent
-on a timer or in the background.
+tap **Send to PeopleMaps** on the log's page in Settings. Unless you turn on **Send trip logs automatically** (below),
+that button is the only thing that sends a log, and nothing is sent on a timer or in the background.
 
 - **What goes.** The log's files, with the same contents Share hands over, encrypted on your phone before they leave it. The usage log is one
   line per trip, with places rounded to about 100 m unless **Exact places** is on. The detailed log has exact places: your
@@ -187,7 +188,7 @@ on a timer or in the background.
   see that a file was sent, its size, its name (a trip's start time and mode, or a day) and the hour, but not what is in it.
 - **How long.** Up to 30 days. The maintainer usually copies a log off the server sooner, which deletes it there, and
   the daily cleanup deletes anything older than 30 days. A copy the maintainer took is kept on their computer, outside
-  the project's repository, for as long as it is useful for fixing the app.
+  the project's repository, for up to 12 months, and is used to fix the app and to check its time estimates against real trips.
 - **Deleting.** **Clear** on the log's page deletes the phone's copy only. **Delete sent logs**, on the same page while
   something you sent may still be on the server, removes what this phone sent from the server. The phone keeps a random
   delete key for each send for this; the server does not know which install sent a file. It cannot remove a copy the
@@ -196,6 +197,27 @@ on a timer or in the background.
 
 If your device cannot do App Attest (the Simulator, some devices), the button says the device can't send logs and
 nothing is sent.
+
+### Sending trip logs automatically
+
+**Send trip logs automatically** is a switch on the detailed log's page. It is off unless you turn it on, it is only there
+while the detailed log is on, and turning it on first shows what it will do.
+
+- **What changes.** With it on, the app sends each finished trip and recording, and each past day's file of app use, to
+  the same server in the same encrypted form, without asking each time. It does this when the phone is online, on Wi-Fi
+  unless you allow cellular data, and iOS may finish a send while the app is in the background. The usage log is not sent
+  this way.
+- **What is in them.** Exact places: your starts and destinations, every location fix, what you searched for and opened.
+- **A random ID.** While the switch is on, new log files carry a random ID made on your phone, so the maintainer can tell
+  your trips from another tester's. It is inside the encrypted file, so the server does not see it, and it is not your name,
+  an account or a device identifier. It ties your trips to each other. Turning the switch off forgets it; turning it on
+  again makes a new one.
+- **What the server sees** is what it sees for a send by tap, more often: that a file arrived, its size, its name (a trip's
+  start time and mode, or a day) and the hour, plus the genuine-copy check.
+- **Stopping.** Turn the switch off: nothing more is sent and what was waiting is discarded. **Delete sent logs** removes
+  what was already sent, within the limits above.
+- **What it is for.** The maintainer's computer compares how long trips took with what the app estimated, to make the
+  estimates better. Only totals by kind of road are ever published, never a street, a place or a time of travel.
 
 ## Links from other maps apps
 
