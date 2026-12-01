@@ -1,7 +1,8 @@
 #!/bin/bash
 # The nightly pull of sent trip logs onto the owner's Mac (Docs/REPORTS.md 4.8, 4.9). launchd runs it; install it once with
 # Scripts/install-nightly-logs.sh. It copies what the server holds, opens it with the log key in this Mac's Keychain, deletes
-# it from the server (`npm run pull-logs`), then deletes pulled folders older than the 12 months Docs/PRIVACY.md promises.
+# it from the server (`npm run pull-logs`), then deletes pulled folders older than the 12 months Docs/PRIVACY.md promises,
+# then measures the time estimates against the trips (`peoplemaps-learn`, Docs/LEARNING.md) and writes learn/report.txt.
 #   Scripts/nightly-logs.sh [--dry-run]     --dry-run lists what is on the server and what would expire, and changes nothing
 # Real logs never go in the repository: everything lands in ~/atrium/peoplemaps/logs (or $PEOPLEMAPS_LOGS).
 set -u
@@ -28,8 +29,22 @@ run() {
     [ "${name:0:10}" \< "$cutoff" ] || continue
     if [ -n "$dry" ]; then echo "would expire $name"; else rm -rf -- "$folder" && echo "expired $name"; fi
   done
+  [ -n "$dry" ] || measure || status=$?
   echo "exit $status"
   return "$status"
+}
+
+# Extractor rows and the report live beside the logs, in learn/. Graphs of downloaded regions go in learn/graphs/*.bin.
+measure() {
+  local learn; learn="$(dirname "$logs")/learn"
+  mkdir -p "$learn"
+  cd "$repo" || return 1
+  swift build -c release --product peoplemaps-learn > "$learn/build.log" 2>&1 || { echo "peoplemaps-learn did not build; see $learn/build.log"; return 1; }
+  local graphs=()
+  for g in "$learn"/graphs/*.bin; do [ -f "$g" ] && graphs+=(--graph "$g"); done
+  .build/release/peoplemaps-learn ingest "$logs" --prune --store "$learn/observations.sqlite" --criteria "$repo/Learn/criteria.json" ${graphs[@]+"${graphs[@]}"} || return 1
+  .build/release/peoplemaps-learn report --store "$learn/observations.sqlite" --criteria "$repo/Learn/criteria.json" > "$learn/report.txt" || return 1
+  echo "report written to $learn/report.txt"
 }
 
 if [ -n "$dry" ]; then run; else run >> "$logs/nightly.log" 2>&1; fi
