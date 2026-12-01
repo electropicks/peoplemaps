@@ -48,8 +48,12 @@ struct DetailedLogPage: View {
     let logs: TripLogs
     @AppStorage(DriveLogger.enabledKey, store: ExploreView.voiceStore) private var on = false
     @State private var confirmClear = false
-    @State private var sender = LogSender(sentKey: "driveLogSentHashes") { DriveLogger.log.allFiles() }
+    @AppStorage(AutoLogSender.enabledKey, store: ExploreView.voiceStore) private var auto = false
+    @AppStorage(AutoLogSender.cellularKey, store: ExploreView.voiceStore) private var cellular = false
+    @State private var confirmAuto = false
+    @State private var sender = LogSender(sentKey: AutoLogSender.sentKey) { DriveLogger.log.allFiles() }
     private let recorder = ManualRecorder.shared
+    private let autoSender = AutoLogSender.shared
 
     var body: some View {
         List {
@@ -65,6 +69,24 @@ struct DetailedLogPage: View {
                     "Trips and recordings under 3 minutes are deleted when they end. Past 500\u{00A0}MB the oldest are removed.",
                 ] + (logs.detailed.bytes > 0 ? [] : [Self.stays]))
                 .accessibilityIdentifier("drive-log-footer")
+            }
+            if on {
+                Section {
+                    Toggle("Send trip logs automatically", isOn: Binding(get: { auto }, set: { $0 ? (confirmAuto = true) : turnAutoOff() }))
+                        .disabled(!AutoLogSender.deviceCanSend).accessibilityIdentifier("drive-log-auto-send")
+                    if auto {
+                        Toggle("Use cellular data", isOn: $cellular).accessibilityIdentifier("drive-log-auto-cellular")
+                        if let status = autoSender.status {
+                            SettingsValueRow(title: "Automatic sending", value: status)
+                                .accessibilityElement(children: .combine).accessibilityIdentifier("drive-log-auto-status")
+                        }
+                    }
+                } footer: {
+                    SettingsFooter(AutoLogSender.deviceCanSend ? [
+                        "Off by default. When on, each finished trip and recording, and each past day\u{2019}s app-use file, is sent to PeopleMaps when the phone is online, with no tap. They are the files Send to PeopleMaps sends, encrypted the same way.",
+                        "A file that can\u{2019}t be sent within 14\u{00A0}days stays on this phone. Turning this off stops what is waiting. Delete sent logs removes what was already sent.",
+                    ] : ["This device can\u{2019}t send logs."])
+                }
             }
             if logs.detailed.bytes > 0 {
                 Section {
@@ -82,9 +104,24 @@ struct DetailedLogPage: View {
         .settingsPage("Detailed log")
         .sendConfirmation(sender, exactPlaces: true)
         .clearConfirmation("Clear the detailed log?", isPresented: $confirmClear, removes: logs.detailedKept, clear: logs.clearDetailed)
-        .task { logs.prepareDetailedShare() }
+        .background {
+            Color.clear.confirmationDialog("Send trip logs automatically?", isPresented: $confirmAuto, titleVisibility: .visible) {
+                Button("Turn On") { auto = true; autoSender.kick() }
+            } message: { Text(Self.autoAsks) }
+        }
+        .task { logs.prepareDetailedShare(); autoSender.refresh(); sender.reload() }
         .onChange(of: recorder.isRecording) { logs.prepareDetailedShare() }
+        .onChange(of: on) { if !on { turnAutoOff() } }
+        .onChange(of: autoSender.lastSent) { sender.reload() }
     }
+
+    private func turnAutoOff() {
+        guard auto else { return }
+        auto = false
+        autoSender.turnedOff()
+    }
+
+    private static let autoAsks = "Each finished trip and recording, and each day\u{2019}s app-use file, will be sent to PeopleMaps without asking again, on Wi-Fi unless you allow cellular data. They include exact places and what you searched for. They are encrypted on this phone so only the maintainer can read them, and the PeopleMaps server keeps them for up to 30\u{00A0}days. New files also carry a random ID, so the maintainer can tell your trips from another tester\u{2019}s. You can turn this off at any time."
 
     private static let stays = "The log stays on this phone, with exact places, unless you share the files or send them. It is left out of backups. Send to PeopleMaps encrypts the files so only the maintainer can read them, and the PeopleMaps server keeps them for up to 30\u{00A0}days."
 }

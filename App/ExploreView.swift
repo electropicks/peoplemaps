@@ -246,7 +246,7 @@ struct ExploreView: View {
             }
         }
         .task(id: model.previewRequest) { model.compareForPreview() }
-        .task { DriveLogger.resetForUITests(); recorder.closeLeftOpen() }
+        .task { DriveLogger.resetForUITests(); recorder.closeLeftOpen(); AutoLogSender.shared.kick() }
         .onChange(of: detailedLogOn) { if !detailedLogOn { recorder.stop(reason: "log_off") } }
         .task { await locate(prompting: true) }
         .task { if !Self.markersOff { markerFeed = await PlaceMarkerFeed.load(search) } }
@@ -263,6 +263,7 @@ struct ExploreView: View {
         .onChange(of: scenePhase) {
             if scenePhase == .background { navigator.pause() } else if scenePhase == .active {
                 navigator.resume()
+                AutoLogSender.shared.kick()
                 if !asking { Task { await locate(prompting: false) } }
             }
         }

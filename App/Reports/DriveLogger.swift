@@ -5,7 +5,7 @@ import PeoplemapsCore
 
 /// The opt-in detailed log (`Core/DriveLog.swift`, Docs/REPORTS.md section 11): every call here does nothing unless the
 /// "Keep a detailed log" switch in Settings is on, and then only writes to the phone. The rest of the app calls this one type,
-/// so the feature stays easy to remove. Nothing here touches the network.
+/// so the feature stays easy to remove. Nothing here touches the network; `AutoLogSender` sends finished files when its own switch is on.
 @MainActor
 enum DriveLogger {
     static let enabledKey = "driveLogEnabled"
@@ -22,7 +22,9 @@ enum DriveLogger {
     static let resetForUITests: () -> Void = {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--ui-testing"), !arguments.contains("--keep-saved") { defaults.removeObject(forKey: enabledKey) }
+        if arguments.contains("--ui-testing"), !arguments.contains("--keep-saved") {
+            defaults.removeObject(forKey: enabledKey); defaults.removeObject(forKey: AutoLogSender.enabledKey)
+        }
         #endif
         return {}
     }()
@@ -50,7 +52,8 @@ enum DriveLogger {
             dataVersion: ReportCenter.shared.context?.dataVersion ?? "unknown",
             request: .init(request, snappedOrigin: comparison.snappedOrigin, snappedDestination: comparison.snappedDestination),
             startedWith: calmer ? "calmer" : "fastest", calmerOffered: comparison.calmer != nil,
-            routes: [record("fastest", comparison.fastest, comparison.fastestCalm)] + (comparison.calmer.map { [record("calmer", $0, comparison.calmerCalm)] } ?? []))
+            routes: [record("fastest", comparison.fastest, comparison.fastestCalm)] + (comparison.calmer.map { [record("calmer", $0, comparison.calmerCalm)] } ?? []),
+            contributor: AutoLogSender.contributor)
         guard let writer = try? log.startTrip(header, enabled: true) else { return }
         trip = writer; lastFix = nil
         event("device", systemState())
@@ -84,6 +87,7 @@ enum DriveLogger {
         observers = []
         writer.finish(reason: reason, minimumSeconds: minimumTripSeconds)
         log.enforceCap()
+        AutoLogSender.shared.kick()
     }
 
     static func fix(_ location: UserLocation) {
@@ -104,7 +108,7 @@ enum DriveLogger {
     /// One line in today's app-use file.
     static func use(_ name: String, _ data: @autoclosure () -> [String: DriveLog.Value] = [:]) {
         guard enabled else { return }
-        log.appendUse(name, data(), enabled: true)
+        log.appendUse(name, data(), enabled: true, contributor: AutoLogSender.contributor)
     }
 }
 

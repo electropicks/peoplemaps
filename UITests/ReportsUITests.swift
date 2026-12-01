@@ -200,6 +200,23 @@ final class ReportsUITests: PeoplemapsUITestCase {
         app.buttons["close-settings"].tap()
     }
 
+    /// Automatic sending starts off and is offered only with the detailed log on. The Simulator can't attest, so there the switch is disabled.
+    @MainActor func testAutomaticSendingIsOffAndOnlyOfferedWithTheDetailedLogOn() {
+        let app = launchHome(location: Self.atKerryPark)
+        openLog(app, "drive-log")
+        XCTAssertFalse(app.switches["drive-log-auto-send"].exists, "Not offered while the detailed log is off")
+        let toggle = app.switches["drive-log-toggle"]
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.collectionViews.firstMatch.swipeUp()
+        let auto = app.switches["drive-log-auto-send"]
+        XCTAssertTrue(auto.waitForExistence(timeout: 5))
+        XCTAssertEqual(auto.value as? String, "0", "Off by default")
+        XCTAssertFalse(auto.isEnabled, "The Simulator can't send logs")
+        XCTAssertFalse(app.switches["drive-log-auto-cellular"].exists)
+        app.buttons["close-settings"].tap()
+    }
+
     /// With it on, a simulated trip writes a file that Settings counts, shares and clears.
     @MainActor func testDetailedLogOnKeepsASimulatedTripAndClears() {
         let app = launchHome(location: Self.atKerryPark, extra: ["--simulate-route", "--drive-log-keep-short"])

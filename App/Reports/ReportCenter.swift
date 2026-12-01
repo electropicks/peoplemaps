@@ -66,6 +66,7 @@ final class ReportCenter {
         guard navigator.isActive, let moment = navigator.moment() else { return }
         var report = makeReport(from: nil, navigator: navigator)
         report.moment = moment
+        DriveLogger.event("flag")
         library.save(report)
         marks = (navigator.tripID, marked(in: navigator.tripID) + [report.id])
         UINotificationFeedbackGenerator().notificationOccurred(.success)
