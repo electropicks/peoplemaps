@@ -133,10 +133,14 @@ public struct DriveLog: Sendable {
         public var startedWith: String
         public var calmerOffered: Bool
         public var routes: [RouteRecord]
+        /// A random ID for this install, only while "Send trip logs automatically" is on, so the maintainer can tell one
+        /// sender's trips from another's. It is inside the sealed file: the server never sees it.
+        public var contributor: String?
         public init(start: Date, mode: TravelMode, appVersion: String, appBuild: String, dataVersion: String, request: RequestRecord,
-                    startedWith: String, calmerOffered: Bool, routes: [RouteRecord]) {
+                    startedWith: String, calmerOffered: Bool, routes: [RouteRecord], contributor: String? = nil) {
             self.start = Fix.ms(start); self.mode = mode; self.appVersion = appVersion; self.appBuild = appBuild; self.dataVersion = dataVersion
             self.request = request; self.startedWith = startedWith; self.calmerOffered = calmerOffered; self.routes = routes
+            self.contributor = contributor
         }
         public var startDate: Date { Date(timeIntervalSince1970: start) }
     }
@@ -149,8 +153,11 @@ public struct DriveLog: Sendable {
         public var start: Double
         public var appVersion: String, appBuild: String
         public var dataVersion: String
-        public init(start: Date, appVersion: String, appBuild: String, dataVersion: String) {
+        /// As `Header.contributor`.
+        public var contributor: String?
+        public init(start: Date, appVersion: String, appBuild: String, dataVersion: String, contributor: String? = nil) {
             self.start = Fix.ms(start); self.appVersion = appVersion; self.appBuild = appBuild; self.dataVersion = dataVersion
+            self.contributor = contributor
         }
         public var startDate: Date { Date(timeIntervalSince1970: start) }
     }
@@ -237,13 +244,19 @@ public struct DriveLog: Sendable {
         return true
     }
 
-    /// Appends one line to today's app-use file. Does nothing, and creates no file, when `enabled` is false.
-    public func appendUse(_ name: String, _ data: [String: Value] = [:], at: Date = Date(), enabled: Bool, timeZone: TimeZone = .current) {
+    /// Appends one line to today's app-use file. Does nothing, and creates no file, when `enabled` is false. With a `contributor`
+    /// (see `Header.contributor`) a new day's file begins with a `contributor` event that names it.
+    public func appendUse(_ name: String, _ data: [String: Value] = [:], at: Date = Date(), enabled: Bool, timeZone: TimeZone = .current, contributor: String? = nil) {
         guard enabled, var line = try? Self.encoder.encode(Event(at: at, name: name, data: data)) else { return }
         line.append(0x0A)
         try? prepare()
         let url = folder.appendingPathComponent(Self.useFileName(day: at, timeZone: timeZone))
-        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
+        if !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: nil)
+            if let contributor, var first = try? Self.encoder.encode(Event(at: at, name: "contributor", data: ["id": .string(contributor)])) {
+                first.append(0x0A); line = first + line
+            }
+        }
         guard let handle = try? FileHandle(forWritingTo: url) else { return }
         defer { try? handle.close() }
         _ = try? handle.seekToEnd()
