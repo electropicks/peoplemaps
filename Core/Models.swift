@@ -194,6 +194,12 @@ public struct StreetGraph: Sendable {
         try graph.validate()
         return graph
     }
+    /// A graph file from disk, such as a downloaded region's.
+    public static func load(_ url: URL) throws -> StreetGraph {
+        let graph = try GraphBinary.decode(Data(contentsOf: url, options: .mappedIfSafe))
+        try graph.validate()
+        return graph
+    }
     public static var mapURL: URL? { Bundle.dataFile("seattle-map", "pmtiles") }
 
     public func validate() throws {

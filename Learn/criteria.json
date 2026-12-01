@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "maxAccuracyMeters": 50,
+  "maxGapSeconds": 30,
+  "stopSpeed": 0.5,
+  "matchLimitMeters": 60,
+  "minStopSeconds": 20,
+  "errandStopSeconds": 300,
+  "minTripSeconds": 180,
+  "minMatchedShare": 0.8,
+  "minSamples": 20
+}
