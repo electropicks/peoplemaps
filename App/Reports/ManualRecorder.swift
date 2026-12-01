@@ -30,7 +30,7 @@ final class ManualRecorder: NSObject, CLLocationManagerDelegate {
         let info = Bundle.main.infoDictionary
         let header = DriveLog.RecordingHeader(
             start: Date(), appVersion: info?["CFBundleShortVersionString"] as? String ?? "?", appBuild: info?["CFBundleVersion"] as? String ?? "?",
-            dataVersion: ReportCenter.shared.context?.dataVersion ?? "unknown")
+            dataVersion: ReportCenter.shared.context?.dataVersion ?? "unknown", contributor: AutoLogSender.contributor)
         guard let opened = try? DriveLogger.log.startRecording(header, enabled: true) else { return false }
         writer = opened
         Self.defaults.set(opened.url.lastPathComponent, forKey: Self.openFileKey)
@@ -55,7 +55,11 @@ final class ManualRecorder: NSObject, CLLocationManagerDelegate {
         writer.finish(reason: reason, minimumSeconds: DriveLogger.minimumTripSeconds)
         Self.defaults.removeObject(forKey: Self.openFileKey)
         DriveLogger.log.enforceCap()
+        AutoLogSender.shared.kick()
     }
+
+    /// The file being written, which the automatic sender leaves alone.
+    var openFileName: String? { writer?.url.lastPathComponent }
 
     /// A recording still marked open at launch was cut off by the system or a crash: close it with reason `terminated`.
     func closeLeftOpen() {

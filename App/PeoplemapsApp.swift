@@ -47,11 +47,12 @@ final class AppData {
     }
 }
 
-/// Lets the system hand the app the finish of region downloads it kept going while the app was suspended or gone.
+/// Lets the system hand the app the finish of region downloads and automatic log uploads it kept going while the app was suspended or gone.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        nonisolated(unsafe) let finish = completionHandler   // called on the main thread
+        if identifier == AutoLogSender.backgroundIdentifier { return MainActor.assumeIsolated { AutoLogSender.shared.setBackgroundCompletion { finish() } } }
         guard identifier == RegionStore.backgroundIdentifier else { return completionHandler() }
-        nonisolated(unsafe) let finish = completionHandler   // the store calls it on the main thread
         RegionStore.setBackgroundCompletion { finish() }
     }
 }

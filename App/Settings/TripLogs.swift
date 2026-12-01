@@ -172,11 +172,17 @@ final class LogSender {
                 catch { failure = .unavailable; break }
             }
             withAnimation { save(left) }
-            // What was deleted may be sent again.
-            if left.isEmpty { defaults.removeObject(forKey: sentKey) }
+            // What was deleted may be sent again by hand, but the automatic sender must not put it back.
+            if left.isEmpty {
+                if sentKey == AutoLogSender.sentKey { AutoLogSender.shared.deletedFromServer(defaults.stringArray(forKey: sentKey) ?? []) }
+                defaults.removeObject(forKey: sentKey)
+            }
             if let failure { fail("Not Deleted", Self.words(failure, deleting: true)) } else { withAnimation { phase = .idle } }
         }
     }
+
+    /// Picks up the batches the automatic sender added since this page opened.
+    func reload() { if !busy { batches = loadBatches() } }
 
     private var batchesKey: String { sentKey + ".batches" }
     private func loadBatches() -> [SentLogBatch] {
