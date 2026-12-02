@@ -11,7 +11,9 @@ import PeoplemapsCore
 final class GuidanceSpeaker: SpeechSynthesizer {
     private let synthesizer: AVSpeechSynthesizer
     private let choice: VoiceChoice
-    private let language: String
+    /// Looked up once. The lookup waits on the speech service, and `speak` runs on Swift's shared threads: a lookup for every
+    /// instruction, with the service slow to answer, held them all and stalled the rest of the app.
+    private let voice: AVSpeechSynthesisVoice?
 
     /// Slightly under the default rate (0.5), with a short breath before each phrase.
     static let rate: Float = 0.47
@@ -19,19 +21,20 @@ final class GuidanceSpeaker: SpeechSynthesizer {
 
     init(synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()) {
         self.synthesizer = synthesizer
-        self.language = AVSpeechSynthesisVoice.currentLanguageCode()
-        self.choice = GuidanceVoice.current().choice
+        let choice = GuidanceVoice.current().choice
+        self.choice = choice
+        switch choice {
+        case .systemSpokenContent: voice = nil
+        case let .voice(id): voice = AVSpeechSynthesisVoice(identifier: id)
+        case .systemDefault: voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+        }
     }
 
     var isSpeaking: Bool { synthesizer.isSpeaking }
 
     func speak(_ utterance: AVSpeechUtterance) {
         let spoken = AVSpeechUtterance(string: SpokenText.normalize(utterance.speechString))
-        switch choice {
-        case .systemSpokenContent: spoken.prefersAssistiveTechnologySettings = true
-        case let .voice(id): spoken.voice = AVSpeechSynthesisVoice(identifier: id)
-        case .systemDefault: spoken.voice = AVSpeechSynthesisVoice(language: language)
-        }
+        if choice == .systemSpokenContent { spoken.prefersAssistiveTechnologySettings = true } else { spoken.voice = voice }
         if choice != .systemSpokenContent { spoken.rate = Self.rate }
         spoken.preUtteranceDelay = Self.preDelay
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
