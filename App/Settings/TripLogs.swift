@@ -21,13 +21,19 @@ final class TripLogs {
     /// Writes the usage log to a dated file for Share.
     func prepareUsageShare() {
         refresh()
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("usage-log", isDirectory: true)
+        usageFile = Self.datedUsageLog(in: "usage-log")
+    }
+
+    /// The usage log under the name it is shared and sent by, `peoplemaps-usage-log-<day>.jsonl`, in a temporary folder of its
+    /// own. The Worker takes no other name for it. Nil when the log is empty.
+    static func datedUsageLog(in folderName: String) -> URL? {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(folderName, isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
-        guard usageTrips > 0 else { usageFile = nil; return }
+        guard UsageLogger.log.count > 0 else { return nil }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let day = Date().formatted(.iso8601.year().month().day())
         let url = folder.appendingPathComponent("peoplemaps-usage-log-\(day).jsonl")
-        usageFile = (try? UsageLogger.log.data().write(to: url)) != nil ? url : nil
+        return (try? UsageLogger.log.data().write(to: url)) != nil ? url : nil
     }
 
     /// Copies the detailed log's files for Share. Copies on this volume are clones, so a large log costs no space or time.
