@@ -127,7 +127,10 @@ final class GuidanceFlowUITests: PeoplemapsUITestCase {
         panMap(app)
         let arrived = app.staticTexts["guidance-arrived"]
         XCTAssertTrue(arrived.waitForExistence(timeout: 150), "Never arrived: search field \(app.buttons["search-field"].exists), preview \(app.buttons["route-fastest"].exists), instruction \(app.staticTexts["guidance-instruction"].exists)")
-        XCTAssertTrue(app.buttons["done-navigation"].isHittable)
+        // The card is still settling when its title first exists (the marked-moment row, and the voice tip a moment later).
+        let done = app.buttons["done-navigation"]
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in done.exists && done.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed, "Done never became tappable")
         capture("16-arrived-after-flag-mute-pan", app: app)
     }
 }
