@@ -7,7 +7,7 @@ struct UsageLogPage: View {
     @AppStorage(UsageLogger.enabledKey, store: ExploreView.voiceStore) private var on = false
     @AppStorage(UsageLogger.exactKey, store: ExploreView.voiceStore) private var exact = false
     @State private var confirmClear = false
-    @State private var sender = LogSender(sentKey: "usageLogSentHashes") { [UsageLogger.log.url].filter { FileManager.default.fileExists(atPath: $0.path) } }
+    @State private var sender = LogSender(sentKey: "usageLogSentHashes") { [TripLogs.datedUsageLog(in: "usage-log-send")].compactMap { $0 } }
 
     var body: some View {
         List {
