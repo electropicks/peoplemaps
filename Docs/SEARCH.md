@@ -56,7 +56,16 @@ Maps Service" definition on paper but returns Apple data, so do not rely on it.
   FTS5 table. It ships gzipped and is inflated at first launch, like the graph.
   Each row has a `source` column (`OpenStreetMap`, `Overture · Foursquare`, ...)
   and the meta table records the Overture release.
-- **Query.** Prefix matching as you type, ranked by text match, then category
+- **What OSM gives.** Named shops, amenities, leisure, tourism, historic,
+  offices, crafts, buildings, healthcare and clubs; stations; peaks, beaches,
+  water and bays; neighbourhoods (`place=neighbourhood`, `suburb`, `quarter`,
+  `hamlet`), squares and islands; bridges, piers and lighthouses; airports;
+  malls (`landuse=retail`), playfields and P-Patches; canals; and trails (a
+  path or cycleway with "Trail" in its name, one entry every 800 m so the
+  nearest stretch ranks first). `Scripts/pbf_to_snapshot.py` and
+  `Data/seattle-search.overpassql` select the same.
+- **Query.** Prefix matching as you type, ranked by text match (a place named
+  exactly what was typed first, then names starting with it), then category
   weight (landmarks and parks over shops), then distance from the map centre
   or the user. House numbers parse into an address lookup ("3329 Fremont Ave
   N"). Typos are tolerated with a trigram fallback. A whole postal address
@@ -148,9 +157,12 @@ over once its rebuild on a system list lands.
 - **Filters.** Inside the importer's box; not `permanently_closed`; confidence
   at least 0.6 (every source clusters at 0.8 to 1.0, and below 0.6 sit a long tail
   of Meta records with no operating status and a spike of one-person
-  registrations at exactly 0.55); and a category people go to. Business services
-  (lawyers, consultants, software, real estate) and delivery-only or utility
-  listings are dropped; everything else maps to our category names and weights
+  registrations at exactly 0.55); and a category people go to. Of business
+  services, storefronts people walk into (shipping, rentals, printing, dry
+  cleaning, day care, storage, locksmiths, phone repair) and offices they visit
+  (law, finance, corporate) are kept at low weights (`OVERTURE_SERVICES`);
+  trades that come to you, agents, consultancies, business-to-business listings
+  and delivery-only or utility listings are dropped; everything else maps to our category names and weights
   (`OVERTURE_GROUPS` in `build_search.py`), unmapped ones keeping Overture's own
   name at a shop-like weight. Overture rows rank 5 below an OSM place of the same
   category, and carry no address: addresses come from OSM only, so a business

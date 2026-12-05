@@ -99,7 +99,8 @@ public final class SearchIndex: @unchecked Sendable {
         return folded.split(whereSeparator: { !($0.isLetter || $0.isNumber) }).joined(separator: " ")
     }
 
-    /// Up to `limit` matches for text typed so far. Every word is a prefix ("fre ave" finds "Fremont Avenue").
+    /// Up to `limit` matches for text typed so far. Every word is a prefix ("fre ave" finds "Fremont Avenue"); a place named
+    /// exactly what was typed ranks first ("fremont" is the neighbourhood before "Fremont Brewing").
     /// A leading house number ("3400 fremont ave n", "3400 fremont #2") ranks that exact address first, or the
     /// nearest numbers on that street when the exact one isn't mapped.
     public func search(_ query: String, near: Coordinate? = nil, limit: Int = 60) -> [Place] {
@@ -403,14 +404,16 @@ public final class SearchIndex: @unchecked Sendable {
             SELECT \(columns) FROM entries WHERE id IN (SELECT rowid FROM fts WHERE fts MATCH ?3)
             ORDER BY CASE
                 WHEN ?4 IS NOT NULL AND number = ?4 COLLATE NOCASE AND id IN (SELECT rowid FROM fts WHERE fts MATCH ?5) THEN 0
-                WHEN id IN (SELECT rowid FROM fts WHERE fts MATCH ?1) THEN 1
-                WHEN id IN (SELECT rowid FROM fts WHERE fts MATCH ?2) THEN 2
-                ELSE 3 END,
+                WHEN kind = 'place' AND name = ?11 COLLATE NOCASE THEN 1
+                WHEN id IN (SELECT rowid FROM fts WHERE fts MATCH ?1) THEN 2
+                WHEN id IN (SELECT rowid FROM fts WHERE fts MATCH ?2) THEN 3
+                ELSE 4 END,
               ?6 IS NOT NULL AND unit IS NOT ?6, weight DESC, kind = 'address' AND unit IS NOT NULL,
               (lat - ?7) * (lat - ?7) + (lon - ?8) * (lon - ?8) * ?9, id
             LIMIT ?10
             """, [.text(startsWith), .text(inName), .text(prefixes), number.map { .text($0) } ?? .null, .text(street),
-                  unit.map { .text($0) } ?? .null, .double(near?.lat ?? 0), .double(near?.lon ?? 0), .double(k), .int(limit)]) {
+                  unit.map { .text($0) } ?? .null, .double(near?.lat ?? 0), .double(near?.lon ?? 0), .double(k), .int(limit),
+                  .text(tokens.joined(separator: " "))]) {
             ranked.append(place($0))
         }
         let ids = Set(nearest.map(\.id))

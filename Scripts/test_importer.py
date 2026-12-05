@@ -1,5 +1,5 @@
 import array, collections, gzip, json, pathlib, sqlite3, struct, tempfile, unittest
-import build_search, build_tiles
+import build_search, build_tiles, pbf_to_snapshot
 from import_osm import access,directions,facility,clip_ring,sidewalk,crossing_control,control,parked_both_sides,approach_grade,climb,node_blocks,load_dem,compile_restrictions,ring_rows,in_rows,freeway_ref,estimated_mph,road_class,write_coverage
 
 class ImportPolicyTests(unittest.TestCase):
@@ -345,6 +345,28 @@ class SearchIndexTests(unittest.TestCase):
         self.assertGreater(weight({'historic':'memorial'}), weight({'historic':'house'}))
         self.assertIsNone(build_search.category_of({'amenity':'bench'}))
         self.assertIsNone(build_search.category_of({'highway':'bus_stop'}))
+    def test_neighbourhoods_trails_and_other_named_places_are_searchable(self):
+        cat = build_search.category_of
+        self.assertEqual(cat({'name':'Fremont','place':'suburb'}), ('neighbourhood', 85))
+        self.assertEqual(cat({'name':'Fremont Bridge','man_made':'bridge'}), ('bridge', 70))
+        self.assertEqual(cat({'name':'University Village','landuse':'retail'}), ('mall', 60))
+        self.assertEqual(cat({'name':'Montlake Cut','waterway':'canal'}), ('water', 90))
+        self.assertEqual(cat({'name':'Boeing Field','aeroway':'aerodrome'}), ('airport', 70))
+        self.assertEqual(cat({'name':'Burke-Gilman Trail','highway':'cycleway','railway':'abandoned'}), ('trail', 90))
+        self.assertEqual(cat({'name':'Roosevelt Chiropractic','healthcare':'alternative'}), ('health_care', 40))
+        self.assertGreater(cat({'name':'Ballard','place':'neighbourhood'})[1], cat({'name':'Ballard','amenity':'bank'})[1])
+        # a named lane, a city, a residential area and other values of the listed keys stay out
+        for tags in [{'name':'Kitsap Lane','highway':'footway'}, {'name':'Seattle','place':'city'},
+                     {'name':'Briarcliff','landuse':'residential'}, {'name':'Track 1','railway':'rail'}, {'name':'Dock A','man_made':'dock'}]:
+            self.assertIsNone(cat(tags), tags)
+            self.assertFalse(pbf_to_snapshot.is_search(tags), tags)
+        for tags in [{'name':'Fremont','place':'suburb'}, {'name':'Burke-Gilman Trail','highway':'cycleway'}, {'name':'Pier 57','man_made':'pier'}]:
+            self.assertTrue(pbf_to_snapshot.is_search(tags), tags)
+    def test_a_trail_keeps_one_entry_every_800m(self):
+        trail = lambda i, lat: {'type':'way','id':i,'center':{'lat':lat,'lon':-122.35},'tags':{'name':'Burke-Gilman Trail','highway':'cycleway'}}
+        elements = [trail(i, 47.61 + i * 0.001) for i in range(1, 30)]   # ~110 m apart, 3.1 km in all
+        entries = build_search.entries_from(elements, [], self.inside)
+        self.assertEqual(len([e for e in entries if e['category'] == 'trail']), 4)
     def test_address_needs_number_and_street(self):
         self.assertEqual(build_search.address_of({'addr:housenumber':'2101','addr:street':'North 55th Street','addr:unit':'100'}),
                          ('2101 North 55th Street','100'))
@@ -425,6 +447,15 @@ class SearchIndexTests(unittest.TestCase):
         self.assertIsNone(build_search.overture_category({'primary': None, 'hierarchy': []}))
         self.assertIsNone(build_search.overture_category(None))
         self.assertEqual(cat('bank', 'services_and_business', 'financial_service'), ('bank', 50))
+        # storefronts and offices people visit are kept; trades that come to you and agents are not
+        self.assertEqual(cat('shipping_center', 'services_and_business', 'shipping_or_delivery_service'), ('shipping_center', 40))
+        self.assertEqual(cat('dry_cleaning', 'services_and_business', 'laundry_service'), ('dry_cleaning', 40))
+        self.assertEqual(cat('attorney_or_law_firm', 'services_and_business', 'legal_service'), ('attorney_or_law_firm', 30))
+        self.assertEqual(cat('key_and_locksmith', 'services_and_business', 'home_service'), ('key_and_locksmith', 40))
+        self.assertIsNone(cat('plumbing', 'services_and_business', 'home_service'))
+        self.assertIsNone(cat('real_estate_agent', 'services_and_business', 'real_estate_service'))
+        self.assertIsNone(cat('courier_and_delivery_service', 'services_and_business', 'shipping_or_delivery_service'))
+        self.assertIsNone(cat('services_and_business', 'services_and_business'))
     def test_overture_duplicates_dropped_osm_wins_and_fills_generic_category(self):
         o = self.overture
         elements = [

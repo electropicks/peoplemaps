@@ -34,9 +34,9 @@
     "viaWayOnlyIgnored": 2
   },
   "search": {
-    "addresses": 50026,
-    "gzippedBytes": 4426173,
-    "inflatedBytes": 14675968,
+    "addresses": 50041,
+    "gzippedBytes": 4639881,
+    "inflatedBytes": 15175680,
     "overture": {
       "archive": {
         "file": "Data/seattle-overture-places.json.gz",
@@ -52,35 +52,36 @@
       "fetched": "2026-10-30",
       "minConfidence": 0.6,
       "release": "2026-10-21.0",
-      "shipped": 8655,
+      "shipped": 10260,
       "shippedBySource": {
-        "Overture \u00b7 AllThePlaces": 243,
-        "Overture \u00b7 Birdeye": 13,
-        "Overture \u00b7 BrightQuery": 2514,
+        "Overture \u00b7 AllThePlaces": 295,
+        "Overture \u00b7 Birdeye": 16,
+        "Overture \u00b7 BrightQuery": 3346,
         "Overture \u00b7 DAC": 8,
-        "Overture \u00b7 Foursquare": 1424,
-        "Overture \u00b7 Meta": 3034,
-        "Overture \u00b7 Microsoft": 1404,
-        "Overture \u00b7 Uberall": 15
+        "Overture \u00b7 Foursquare": 1697,
+        "Overture \u00b7 Meta": 3189,
+        "Overture \u00b7 Microsoft": 1668,
+        "Overture \u00b7 PinMeTo": 4,
+        "Overture \u00b7 Uberall": 37
       },
       "source": "s3://overturemaps-us-west-2/release/2026-10-21.0/theme=places/type=place/",
       "stages": {
         "allowedSource": 20586,
         "archive": 59523,
-        "categorised": 10899,
-        "categoryFilled": 337,
+        "categorised": 12664,
+        "categoryFilled": 394,
         "confident": 16299,
-        "duplicateOfOSM": 2218,
-        "duplicateOfOverture": 26,
+        "duplicateOfOSM": 2376,
+        "duplicateOfOverture": 28,
         "inBox": 20586,
         "notClosed": 19377
       }
     },
-    "places": 15397,
+    "places": 17252,
     "sqlite": "3.54.1",
     "unsnapped": {
       "bike": 5,
-      "drive": 15,
+      "drive": 16,
       "walk": 0
     }
   },
@@ -112,8 +113,11 @@
     },
     {
       "file": "Data/seattle-search.json.gz",
-      "osmBaseTimestamp": "2026-10-29T05:43:15Z",
-      "sha256": "095c2921683bab7232628cbaa76fc597a6d478cdcba5a8e519dad333f2730030"
+      "osmBaseTimestamp": "2026-10-31T21:23:06Z",
+      "sha256": "088659374b7434335087369d28174714bb5e3853b1994922c1aa9a768be5f0d8",
+      "sourceFile": "washington-261031.osm.pbf",
+      "sourceSha256": "592ff8fd7a682b1f72fb88170968c07ae345d6a523c8dd33e79e6e53777302cf",
+      "sourceUrl": "https://download.geofabrik.de/north-america/us/washington-261031.osm.pbf"
     },
     {
       "file": "Data/seattle-coast.json.gz",
