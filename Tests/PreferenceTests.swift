@@ -30,14 +30,14 @@ final class PreferenceTests: XCTestCase {
             }
         }
         let stops = FactorScale(.init([.stops: .avoid]), mode: .drive)!
-        XCTAssertEqual([Factor.signal, .stopSign, .allWayStop, .turn].map { stops[$0] }, [3, 3, 3, 1], "Driving's Stops covers lights and stop signs")
+        XCTAssertEqual([Factor.signal, .stopSign, .allWayStop, .sideStreetTurn, .turn].map { stops[$0] }, [3, 3, 3, 3, 1], "Driving's Stops covers lights, stop signs and side-street corners")
         XCTAssertNil(FactorScale(.init([.trafficLights: .avoid, .stopSigns: .avoid, .steps: .avoid]), mode: .drive), "Driving offers them only as Stops")
         XCTAssertNil(FactorScale(.init([.stops: .avoid]), mode: .bike))
         let walk = FactorScale(.init([.hills: .avoid]), mode: .walk)!
         XCTAssertEqual([walk[.climb], walk[.stairs]], [3, 1], "Steps are their own row for walkers")
-        for factor in Factor.allCases {
-            guard let option = factor.preferenceOption else { continue }
-            XCTAssertTrue(TravelMode.allCases.contains { option.factors(in: $0).contains(factor) }, "\(factor) is scaled but never offered")
+        for factor in Factor.allCases where factor.preferenceOption != nil {
+            // Offered under the slot's own option, or under a mode's grouping of it (driving's Stops).
+            XCTAssertTrue(RoutePreferences.Option.allCases.contains { o in TravelMode.allCases.contains { o.factors(in: $0).contains(factor) } }, "\(factor) is scaled but never offered")
         }
         XCTAssertNil(FactorScale(.init([.stopSigns: .avoid, .turns: .dontMind]), mode: .walk), "Walking has no stop signs or turn costs")
     }

@@ -28,7 +28,7 @@ public struct RoutePreferences: Hashable, Sendable {
         /// Within a mode no two options share a factor, or factors that share a `Factor.preferenceOption`.
         public func factors(in mode: TravelMode) -> [Factor] {
             switch (self, mode) {
-            case (.stops, .drive): [.signal, .stopSign, .allWayStop]
+            case (.stops, .drive): [.signal, .stopSign, .allWayStop, .sideStreetTurn]
             case (.stops, _): []
             case (.trafficLights, .drive): []
             case (.trafficLights, .bike): [.signal]
@@ -87,7 +87,7 @@ public struct RoutePreferences: Hashable, Sendable {
         /// A second line where the title alone doesn't say what the option covers.
         public var detail: String? {
             switch self {
-            case .stops: "Lights and stop signs"
+            case .stops: "Lights, stop signs, side-street corners"
             case .busyCrossings: "Without a signal"
             case .complexJunctions: "Five or more streets"
             case .narrowStreets: "Parked on both sides"
@@ -185,7 +185,7 @@ extension Factor {
     var preferenceOption: RoutePreferences.Option? {
         switch self {
         case .signal, .signalCrossing: .trafficLights
-        case .stopSign, .allWayStop: .stopSigns
+        case .stopSign, .allWayStop, .sideStreetTurn: .stopSigns
         case .unsignalledLeft, .leftAtSignal: .unprotectedLefts
         case .arterialRiding, .busyArterialRiding, .bikeRouteGap, .besideTraffic: .busyStreets
         case .unsignalledCrossing, .unmarkedCrossing, .markedCrossing: .busyCrossings

@@ -5,7 +5,7 @@ import Foundation
 /// They are hypotheses to be fitted to real choices later, not measurements, and never a safety rating.
 public enum Factor: String, CaseIterable, Sendable, Comparable {
     // Events, counted
-    case unsignalledLeft, unsignalledCrossing, unsignalledRight, leftAtSignal, turn
+    case unsignalledLeft, unsignalledCrossing, unsignalledRight, leftAtSignal, turn, sideStreetTurn
     case stopSign, allWayStop, signal, yield, stopAndGo, complexJunction, hillStop
     case freewayEntry, shortFreewayHop, movableBridge, cutThrough, bikeRouteGap
     case unmarkedCrossing, markedCrossing, signalCrossing, sideStreetCrossing, stairs
@@ -31,6 +31,7 @@ public enum Factor: String, CaseIterable, Sendable, Comparable {
         case .unsignalledRight: "Rights into traffic, no signal"
         case .leftAtSignal: "Lefts at signals"
         case .turn: "Turns"
+        case .sideStreetTurn: "Turns between side streets"
         case .stopSign: "Stop signs"
         case .allWayStop: "All-way stops"
         case .signal: "Traffic signals"
@@ -99,6 +100,7 @@ public enum Factor: String, CaseIterable, Sendable, Comparable {
         case .unsignalledRight: ("right turn into arterial traffic without a signal", "right turns into arterial traffic without a signal")
         case .leftAtSignal: ("left turn at a signal", "left turns at signals")
         case .turn: ("turn", "turns")
+        case .sideStreetTurn: ("turn from one side street onto another", "turns from one side street onto another")
         case .stopSign: ("stop sign", "stop signs")
         case .allWayStop: ("all-way stop", "all-way stops")
         case .signal: ("traffic signal", "traffic signals")
@@ -192,6 +194,8 @@ public enum StressModel {
             return e.meters / 1.4 + 2.5 * e.climb  // close to Tobler's hiking function for city grades
         }
     }
+
+    static let sideStreetTurnSeconds = 12.0
 
     static func transitionSeconds(previous p: GraphEdge, next n: GraphEdge, turned: Bool, junction j: Junction, mode: TravelMode) -> Double {
         switch mode {
@@ -325,6 +329,9 @@ public enum StressModel {
                 add(.unsignalledRight, 15); waits = true
             }
             if turned { add(.turn, 8) }
+            // Threading the side-street grid: each corner is a near stop with nobody sure who goes. Counted with stops, so a
+            // route cannot dodge lights by stair-stepping through a neighbourhood.
+            if turned, p.roadClass == .local, n.roadClass == .local { add(.sideStreetTurn, sideStreetTurnSeconds) }
             if j.legs >= 5 { add(.complexJunction, 40) }
             if waits, let g = p.approachGrade, g > 8 { add(.hillStop, g > 12 ? 60 : 30) }
             if !p.isHighway && n.isHighway { add(.freewayEntry, freewaySwitchSeconds) }
