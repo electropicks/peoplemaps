@@ -9,7 +9,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 10% of it."
     ],
-    "computeSeconds" : 0.0050829648971557617,
+    "computeSeconds" : 0.0060679912567138672,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 0,
@@ -122,7 +122,7 @@
       "Fastest route: sidewalk data is missing for about 10% of it.",
       "Calmer route: sidewalk data is missing for about 10% of it."
     ],
-    "computeSeconds" : 0.022207021713256836,
+    "computeSeconds" : 0.034886956214904785,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 45.871428571427714,
@@ -232,7 +232,7 @@
       "Fastest route: sidewalk data is missing for about 10% of it.",
       "Calmer route: sidewalk data is missing for about 10% of it."
     ],
-    "computeSeconds" : 0.022443056106567383,
+    "computeSeconds" : 0.034476041793823242,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 276.56428571428523,
@@ -344,7 +344,7 @@
       "Fastest route: sidewalk data is missing for about 10% of it.",
       "Calmer route: sidewalk data is missing for about 10% of it."
     ],
-    "computeSeconds" : 0.022598981857299805,
+    "computeSeconds" : 0.033839941024780273,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 276.56428571428523,
@@ -414,7 +414,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.003538966178894043,
+    "computeSeconds" : 0.004322052001953125,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 0,
@@ -541,7 +541,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.015601992607116699,
+    "computeSeconds" : 0.022313952445983887,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 63.567999999999984,
@@ -672,7 +672,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.015069961547851562,
+    "computeSeconds" : 0.021278023719787598,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 63.567999999999984,
@@ -803,7 +803,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.01549994945526123,
+    "computeSeconds" : 0.019546985626220703,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 63.567999999999984,
@@ -883,7 +883,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0084049701690673828,
+    "computeSeconds" : 0.0097279548645019531,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 0,
@@ -927,11 +927,16 @@
         "residential",
         472.5,
         14
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "fastestMeters" : 5153.7199999999966,
     "fastestSeconds" : 699.7103614889046,
-    "fastestStress" : 642.17380000000003,
+    "fastestStress" : 654.17380000000003,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -968,6 +973,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "leftAtSignal",
         1,
         10
@@ -980,12 +990,12 @@
     ],
     "calmerMeters" : 5452.7699999999986,
     "calmerSeconds" : 726.91401216893303,
-    "calmerStress" : 269.04219999999998,
+    "calmerStress" : 281.04219999999998,
     "candidates" : 3,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.020802974700927734,
+    "computeSeconds" : 0.026337981224060059,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 27.203650680028431,
@@ -1029,11 +1039,16 @@
         "residential",
         472.5,
         14
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "fastestMeters" : 5153.7199999999966,
     "fastestSeconds" : 699.7103614889046,
-    "fastestStress" : 642.17380000000003,
+    "fastestStress" : 654.17380000000003,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -1074,6 +1089,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "leftAtSignal",
         1,
         10
@@ -1086,12 +1106,12 @@
     ],
     "calmerMeters" : 5452.7699999999986,
     "calmerSeconds" : 726.91401216893303,
-    "calmerStress" : 269.04219999999998,
+    "calmerStress" : 281.04219999999998,
     "candidates" : 3,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.020949959754943848,
+    "computeSeconds" : 0.026153922080993652,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 27.203650680028431,
@@ -1135,11 +1155,16 @@
         "residential",
         472.5,
         14
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "fastestMeters" : 5153.7199999999966,
     "fastestSeconds" : 699.7103614889046,
-    "fastestStress" : 642.17380000000003,
+    "fastestStress" : 654.17380000000003,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -1180,6 +1205,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "leftAtSignal",
         1,
         10
@@ -1192,12 +1222,12 @@
     ],
     "calmerMeters" : 5452.7699999999986,
     "calmerSeconds" : 726.91401216893303,
-    "calmerStress" : 269.04219999999998,
+    "calmerStress" : 281.04219999999998,
     "candidates" : 3,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.020851969718933105,
+    "computeSeconds" : 0.026932954788208008,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 27.203650680028431,
@@ -1241,11 +1271,16 @@
         "residential",
         472.5,
         14
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "fastestMeters" : 5153.7199999999966,
     "fastestSeconds" : 699.7103614889046,
-    "fastestStress" : 642.17380000000003,
+    "fastestStress" : 654.17380000000003,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -1267,7 +1302,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.006728053092956543,
+    "computeSeconds" : 0.0073090791702270508,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 14.770704209858819,
     "extraSeconds" : 0,
@@ -1369,7 +1404,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.037284970283508301,
+    "computeSeconds" : 0.04742896556854248,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 14.770704209858819,
     "extraSeconds" : 51.778571428573287,
@@ -1473,7 +1508,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.03758394718170166,
+    "computeSeconds" : 0.047914028167724609,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 14.770704209858819,
     "extraSeconds" : 51.778571428573287,
@@ -1567,7 +1602,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.037510037422180176,
+    "computeSeconds" : 0.045233964920043945,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 14.770704209858819,
     "extraSeconds" : 461.23095238095357,
@@ -1635,7 +1670,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0058330297470092773,
+    "computeSeconds" : 0.0063550472259521484,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 29.967064593337788,
     "extraSeconds" : 0,
@@ -1792,7 +1827,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.036736965179443359,
+    "computeSeconds" : 0.045914053916931152,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 29.967064593337788,
     "extraSeconds" : 29.663999999999987,
@@ -1953,7 +1988,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.037513971328735352,
+    "computeSeconds" : 0.045427918434143066,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 29.967064593337788,
     "extraSeconds" : 29.663999999999987,
@@ -2114,7 +2149,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.037478923797607422,
+    "computeSeconds" : 0.045655965805053711,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 29.967064593337788,
     "extraSeconds" : 29.663999999999987,
@@ -2214,7 +2249,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0091739892959594727,
+    "computeSeconds" : 0.0095820426940917969,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 59.647793777290069,
     "extraSeconds" : 0,
@@ -2316,7 +2351,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.024428009986877441,
+    "computeSeconds" : 0.030565977096557617,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 59.647793777290069,
     "extraSeconds" : 6.6696045096634862,
@@ -2422,7 +2457,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.024057984352111816,
+    "computeSeconds" : 0.032178997993469238,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 59.647793777290069,
     "extraSeconds" : 6.6696045096634862,
@@ -2528,7 +2563,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.024056911468505859,
+    "computeSeconds" : 0.029658079147338867,
     "destination" : "Burke Museum of Natural History and Culture",
     "destinationSnapMeters" : 59.647793777290069,
     "extraSeconds" : 6.6696045096634862,
@@ -2598,7 +2633,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 25% of it."
     ],
-    "computeSeconds" : 0.0079649686813354492,
+    "computeSeconds" : 0.008314967155456543,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 0,
@@ -2711,7 +2746,7 @@
       "Fastest route: sidewalk data is missing for about 25% of it.",
       "Calmer route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.059617996215820312,
+    "computeSeconds" : 0.070580959320068359,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 119.11428571428678,
@@ -2816,7 +2851,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 25% of it."
     ],
-    "computeSeconds" : 0.059675931930541992,
+    "computeSeconds" : 0.072244048118591309,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 239.42380952380881,
@@ -2921,7 +2956,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 25% of it."
     ],
-    "computeSeconds" : 0.06062006950378418,
+    "computeSeconds" : 0.079612016677856445,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 42.832338807867949,
     "extraSeconds" : 239.42380952380881,
@@ -2995,7 +3030,7 @@
     "caveats" : [
       "Fastest route: 0.8 mi with unknown surface."
     ],
-    "computeSeconds" : 0.0053160190582275391,
+    "computeSeconds" : 0.0071779489517211914,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 0,
@@ -3051,12 +3086,12 @@
         20
       ],
       [
-        "leftAtSignal",
+        "movableBridge",
         1,
         15
       ],
       [
-        "movableBridge",
+        "leftAtSignal",
         1,
         15
       ],
@@ -3096,7 +3131,7 @@
     "caveats" : [
       "Fastest route: 0.8 mi with unknown surface."
     ],
-    "computeSeconds" : 0.027426004409790039,
+    "computeSeconds" : 0.03941798210144043,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 0,
@@ -3152,12 +3187,12 @@
         20
       ],
       [
-        "leftAtSignal",
+        "movableBridge",
         1,
         15
       ],
       [
-        "movableBridge",
+        "leftAtSignal",
         1,
         15
       ],
@@ -3197,7 +3232,7 @@
     "caveats" : [
       "Fastest route: 0.8 mi with unknown surface."
     ],
-    "computeSeconds" : 0.027224898338317871,
+    "computeSeconds" : 0.039409041404724121,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 0,
@@ -3253,12 +3288,12 @@
         20
       ],
       [
-        "leftAtSignal",
+        "movableBridge",
         1,
         15
       ],
       [
-        "movableBridge",
+        "leftAtSignal",
         1,
         15
       ],
@@ -3332,13 +3367,13 @@
         60
       ],
       [
-        "stopAndGo",
-        4,
+        "bikeRouteGap",
+        1,
         20
       ],
       [
-        "bikeRouteGap",
-        1,
+        "stopAndGo",
+        4,
         20
       ],
       [
@@ -3364,7 +3399,7 @@
     "caveats" : [
       "Fastest route: 0.8 mi with unknown surface."
     ],
-    "computeSeconds" : 0.026726007461547852,
+    "computeSeconds" : 0.049167037010192871,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 46.23022507267796,
     "extraSeconds" : 415.66785714285629,
@@ -3420,12 +3455,12 @@
         20
       ],
       [
-        "leftAtSignal",
+        "movableBridge",
         1,
         15
       ],
       [
-        "movableBridge",
+        "leftAtSignal",
         1,
         15
       ],
@@ -3469,7 +3504,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0061850547790527344,
+    "computeSeconds" : 0.0084029436111450195,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 0,
@@ -3483,6 +3518,11 @@
         "turn",
         14,
         112
+      ],
+      [
+        "sideStreetTurn",
+        7,
+        84
       ],
       [
         "complexJunction",
@@ -3505,12 +3545,12 @@
         30
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ],
@@ -3522,7 +3562,7 @@
     ],
     "fastestMeters" : 4431.079999999999,
     "fastestSeconds" : 565.80207587687869,
-    "fastestStress" : 419.755,
+    "fastestStress" : 503.755,
     "mode" : "drive",
     "origin" : "Kerry Park",
     "originSnapMeters" : 44.153415073483508,
@@ -3532,18 +3572,69 @@
   },
   {
     "budgetMinutes" : 2,
-    "calmerFactors" : null,
-    "calmerMeters" : null,
-    "calmerSeconds" : null,
-    "calmerStress" : null,
-    "candidates" : 3,
+    "calmerFactors" : [
+      [
+        "stopSign",
+        7,
+        105
+      ],
+      [
+        "shortFreewayHop",
+        1,
+        90
+      ],
+      [
+        "turn",
+        7,
+        56
+      ],
+      [
+        "signal",
+        4,
+        40
+      ],
+      [
+        "complexJunction",
+        1,
+        40
+      ],
+      [
+        "freewayEntry",
+        1,
+        30
+      ],
+      [
+        "leftAtSignal",
+        1,
+        20
+      ],
+      [
+        "residential",
+        590.5,
+        18
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
+        "stopAndGo",
+        1,
+        10
+      ]
+    ],
+    "calmerMeters" : 5241.0599999999986,
+    "calmerSeconds" : 602.13081603435921,
+    "calmerStress" : 420.71379999999999,
+    "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.017650008201599121,
+    "computeSeconds" : 0.027350068092346191,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
-    "extraSeconds" : 0,
+    "extraSeconds" : 36.328740157480524,
     "fastestFactors" : [
       [
         "unsignalledLeft",
@@ -3554,6 +3645,11 @@
         "turn",
         14,
         112
+      ],
+      [
+        "sideStreetTurn",
+        7,
+        84
       ],
       [
         "complexJunction",
@@ -3576,12 +3672,12 @@
         30
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ],
@@ -3593,12 +3689,16 @@
     ],
     "fastestMeters" : 4431.079999999999,
     "fastestSeconds" : 565.80207587687869,
-    "fastestStress" : 419.755,
+    "fastestStress" : 503.755,
     "mode" : "drive",
     "origin" : "Kerry Park",
     "originSnapMeters" : 44.153415073483508,
     "reasons" : [
-      "By our estimates, a clearly calmer route takes 2+ min more."
+      "1 fewer left turn across traffic without a signal",
+      "6 fewer turns from one side street onto another",
+      "7 fewer turns",
+      "Tradeoff: 6 more stop signs",
+      "Tradeoff: 1 more short highway hop with quick lane changes"
     ]
   },
   {
@@ -3630,29 +3730,34 @@
         30
       ],
       [
-        "allWayStop",
-        1,
+        "leftAtSignal",
+        2,
         20
       ],
       [
-        "leftAtSignal",
-        2,
+        "allWayStop",
+        1,
         20
       ],
       [
         "unsignalledRight",
         1,
         15
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "calmerMeters" : 6143.1599999999999,
     "calmerSeconds" : 772.73859162490999,
-    "calmerStress" : 315.2731,
-    "candidates" : 3,
+    "calmerStress" : 327.2731,
+    "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.017587065696716309,
+    "computeSeconds" : 0.026150941848754883,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 206.9365157480313,
@@ -3666,6 +3771,11 @@
         "turn",
         14,
         112
+      ],
+      [
+        "sideStreetTurn",
+        7,
+        84
       ],
       [
         "complexJunction",
@@ -3688,12 +3798,12 @@
         30
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ],
@@ -3705,14 +3815,14 @@
     ],
     "fastestMeters" : 4431.079999999999,
     "fastestSeconds" : 565.80207587687869,
-    "fastestStress" : 419.755,
+    "fastestStress" : 503.755,
     "mode" : "drive",
     "origin" : "Kerry Park",
     "originSnapMeters" : 44.153415073483508,
     "reasons" : [
       "1 fewer left turn across traffic without a signal",
+      "6 fewer turns from one side street onto another",
       "8 fewer turns",
-      "1 fewer intersection of five or more streets",
       "Tradeoff: 6 more traffic signals",
       "Tradeoff: 5 more stop-and-go stops"
     ]
@@ -3746,29 +3856,34 @@
         30
       ],
       [
-        "allWayStop",
-        1,
+        "leftAtSignal",
+        2,
         20
       ],
       [
-        "leftAtSignal",
-        2,
+        "allWayStop",
+        1,
         20
       ],
       [
         "unsignalledRight",
         1,
         15
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
     "calmerMeters" : 6143.1599999999999,
     "calmerSeconds" : 772.73859162490999,
-    "calmerStress" : 315.2731,
-    "candidates" : 3,
+    "calmerStress" : 327.2731,
+    "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.017742037773132324,
+    "computeSeconds" : 0.025894045829772949,
     "destination" : "Gas Works Park",
     "destinationSnapMeters" : 124.2113009563556,
     "extraSeconds" : 206.9365157480313,
@@ -3782,6 +3897,11 @@
         "turn",
         14,
         112
+      ],
+      [
+        "sideStreetTurn",
+        7,
+        84
       ],
       [
         "complexJunction",
@@ -3804,12 +3924,12 @@
         30
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ],
@@ -3821,14 +3941,14 @@
     ],
     "fastestMeters" : 4431.079999999999,
     "fastestSeconds" : 565.80207587687869,
-    "fastestStress" : 419.755,
+    "fastestStress" : 503.755,
     "mode" : "drive",
     "origin" : "Kerry Park",
     "originSnapMeters" : 44.153415073483508,
     "reasons" : [
       "1 fewer left turn across traffic without a signal",
+      "6 fewer turns from one side street onto another",
       "8 fewer turns",
-      "1 fewer intersection of five or more streets",
       "Tradeoff: 6 more traffic signals",
       "Tradeoff: 5 more stop-and-go stops"
     ]
@@ -3843,7 +3963,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 30% of it."
     ],
-    "computeSeconds" : 0.014220952987670898,
+    "computeSeconds" : 0.025863051414489746,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 0,
@@ -3935,7 +4055,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 30% of it."
     ],
-    "computeSeconds" : 0.12926304340362549,
+    "computeSeconds" : 0.17669594287872314,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 36.028571428573741,
@@ -4029,7 +4149,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 30% of it."
     ],
-    "computeSeconds" : 0.12996208667755127,
+    "computeSeconds" : 0.16791200637817383,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 120.08571428571668,
@@ -4123,7 +4243,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 30% of it."
     ],
-    "computeSeconds" : 0.12926197052001953,
+    "computeSeconds" : 0.15576004981994629,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 120.08571428571668,
@@ -4186,7 +4306,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.014689087867736816,
+    "computeSeconds" : 0.016826987266540527,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 0,
@@ -4326,13 +4446,13 @@
         22
       ],
       [
-        "hillStop",
-        1,
+        "allWayStop",
+        2,
         20
       ],
       [
-        "allWayStop",
-        2,
+        "hillStop",
+        1,
         20
       ],
       [
@@ -4358,7 +4478,7 @@
     "caveats" : [
       "Calmer route: 0.5 mi with unknown surface."
     ],
-    "computeSeconds" : 0.061440944671630859,
+    "computeSeconds" : 0.081318974494934082,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 113.82264285714268,
@@ -4534,7 +4654,7 @@
     "caveats" : [
       "Calmer route: 0.5 mi with unknown surface."
     ],
-    "computeSeconds" : 0.060953021049499512,
+    "computeSeconds" : 0.076696991920471191,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 113.82264285714268,
@@ -4678,13 +4798,13 @@
         22
       ],
       [
-        "hillStop",
-        1,
+        "allWayStop",
+        2,
         20
       ],
       [
-        "allWayStop",
-        2,
+        "hillStop",
+        1,
         20
       ],
       [
@@ -4710,7 +4830,7 @@
     "caveats" : [
       "Calmer route: 0.5 mi with unknown surface."
     ],
-    "computeSeconds" : 0.060900092124938965,
+    "computeSeconds" : 0.078255057334899902,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 2.9416978931114044,
     "extraSeconds" : 113.82264285714268,
@@ -4820,7 +4940,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.017136096954345703,
+    "computeSeconds" : 0.019201993942260742,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 20.411380538500193,
     "extraSeconds" : 0,
@@ -4861,6 +4981,11 @@
         30
       ],
       [
+        "sideStreetTurn",
+        2,
+        24
+      ],
+      [
         "leftAtSignal",
         2,
         20
@@ -4878,7 +5003,7 @@
     ],
     "fastestMeters" : 6552.5399999999981,
     "fastestSeconds" : 785.19439722023424,
-    "fastestStress" : 753.8984999999999,
+    "fastestStress" : 777.8984999999999,
     "mode" : "drive",
     "origin" : "Fremont Library",
     "originSnapMeters" : 26.769035872678163,
@@ -4901,8 +5026,8 @@
       ],
       [
         "turn",
-        10,
-        80
+        8,
+        64
       ],
       [
         "leftAtSignal",
@@ -4921,26 +5046,31 @@
       ],
       [
         "narrowWithParking",
-        517.10000000000002,
-        21
+        645.20000000000005,
+        26
       ],
       [
         "residential",
-        491.5,
-        15
+        616.20000000000005,
+        18
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
-    "calmerMeters" : 6104.2900000000009,
-    "calmerSeconds" : 880.19774516821815,
-    "calmerStress" : 485.42780000000005,
+    "calmerMeters" : 6357.1400000000012,
+    "calmerSeconds" : 901.61314423765225,
+    "calmerStress" : 490.29410000000001,
     "candidates" : 5,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.052274107933044434,
+    "computeSeconds" : 0.068892955780029297,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 20.411380538500193,
-    "extraSeconds" : 95.003347947983912,
+    "extraSeconds" : 116.41874701741801,
     "fastestFactors" : [
       [
         "unsignalledLeft",
@@ -4978,6 +5108,11 @@
         30
       ],
       [
+        "sideStreetTurn",
+        2,
+        24
+      ],
+      [
         "leftAtSignal",
         2,
         20
@@ -4995,7 +5130,7 @@
     ],
     "fastestMeters" : 6552.5399999999981,
     "fastestSeconds" : 785.19439722023424,
-    "fastestStress" : 753.8984999999999,
+    "fastestStress" : 777.8984999999999,
     "mode" : "drive",
     "origin" : "Fremont Library",
     "originSnapMeters" : 26.769035872678163,
@@ -5022,8 +5157,8 @@
       ],
       [
         "turn",
-        10,
-        80
+        8,
+        64
       ],
       [
         "leftAtSignal",
@@ -5042,26 +5177,31 @@
       ],
       [
         "narrowWithParking",
-        517.10000000000002,
-        21
+        645.20000000000005,
+        26
       ],
       [
         "residential",
-        491.5,
-        15
+        616.20000000000005,
+        18
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
-    "calmerMeters" : 6104.2900000000009,
-    "calmerSeconds" : 880.19774516821815,
-    "calmerStress" : 485.42780000000005,
+    "calmerMeters" : 6357.1400000000012,
+    "calmerSeconds" : 901.61314423765225,
+    "calmerStress" : 490.29410000000001,
     "candidates" : 5,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.05186009407043457,
+    "computeSeconds" : 0.068372011184692383,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 20.411380538500193,
-    "extraSeconds" : 95.003347947983912,
+    "extraSeconds" : 116.41874701741801,
     "fastestFactors" : [
       [
         "unsignalledLeft",
@@ -5099,6 +5239,11 @@
         30
       ],
       [
+        "sideStreetTurn",
+        2,
+        24
+      ],
+      [
         "leftAtSignal",
         2,
         20
@@ -5116,7 +5261,7 @@
     ],
     "fastestMeters" : 6552.5399999999981,
     "fastestSeconds" : 785.19439722023424,
-    "fastestStress" : 753.8984999999999,
+    "fastestStress" : 777.8984999999999,
     "mode" : "drive",
     "origin" : "Fremont Library",
     "originSnapMeters" : 26.769035872678163,
@@ -5143,8 +5288,8 @@
       ],
       [
         "turn",
-        10,
-        80
+        8,
+        64
       ],
       [
         "leftAtSignal",
@@ -5163,26 +5308,31 @@
       ],
       [
         "narrowWithParking",
-        517.10000000000002,
-        21
+        645.20000000000005,
+        26
       ],
       [
         "residential",
-        491.5,
-        15
+        616.20000000000005,
+        18
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ]
     ],
-    "calmerMeters" : 6104.2900000000009,
-    "calmerSeconds" : 880.19774516821815,
-    "calmerStress" : 485.42780000000005,
+    "calmerMeters" : 6357.1400000000012,
+    "calmerSeconds" : 901.61314423765225,
+    "calmerStress" : 490.29410000000001,
     "candidates" : 5,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.052039027214050293,
+    "computeSeconds" : 0.075364947319030762,
     "destination" : "Capitol Hill Library",
     "destinationSnapMeters" : 20.411380538500193,
-    "extraSeconds" : 95.003347947983912,
+    "extraSeconds" : 116.41874701741801,
     "fastestFactors" : [
       [
         "unsignalledLeft",
@@ -5220,6 +5370,11 @@
         30
       ],
       [
+        "sideStreetTurn",
+        2,
+        24
+      ],
+      [
         "leftAtSignal",
         2,
         20
@@ -5237,7 +5392,7 @@
     ],
     "fastestMeters" : 6552.5399999999981,
     "fastestSeconds" : 785.19439722023424,
-    "fastestStress" : 753.8984999999999,
+    "fastestStress" : 777.8984999999999,
     "mode" : "drive",
     "origin" : "Fremont Library",
     "originSnapMeters" : 26.769035872678163,
@@ -5259,7 +5414,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.059557914733886719,
+    "computeSeconds" : 0.066264986991882324,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 7.6688128183663355,
     "extraSeconds" : 0,
@@ -5366,7 +5521,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.22398090362548828,
+    "computeSeconds" : 0.29726707935333252,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 7.6688128183663355,
     "extraSeconds" : 108.32857142856665,
@@ -5475,7 +5630,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.22309195995330811,
+    "computeSeconds" : 0.2837899923324585,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 7.6688128183663355,
     "extraSeconds" : 108.32857142856665,
@@ -5579,7 +5734,7 @@
     "caveats" : [
       "Fastest route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.2216109037399292,
+    "computeSeconds" : 0.2807309627532959,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 7.6688128183663355,
     "extraSeconds" : 432.11428571428041,
@@ -5648,7 +5803,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.020617008209228516,
+    "computeSeconds" : 0.023599982261657715,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 0,
@@ -5709,13 +5864,13 @@
         70
       ],
       [
-        "stopSign",
-        4,
+        "hillStop",
+        2,
         40
       ],
       [
-        "hillStop",
-        2,
+        "stopSign",
+        4,
         40
       ],
       [
@@ -5845,7 +6000,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.072224974632263184,
+    "computeSeconds" : 0.092882037162780762,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 45.204071428569932,
@@ -5906,13 +6061,13 @@
         70
       ],
       [
-        "stopSign",
-        4,
+        "hillStop",
+        2,
         40
       ],
       [
-        "hillStop",
-        2,
+        "stopSign",
+        4,
         40
       ],
       [
@@ -6046,7 +6201,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.071955084800720215,
+    "computeSeconds" : 0.11958897113800049,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 45.204071428569932,
@@ -6180,11 +6335,6 @@
         126
       ],
       [
-        "unsignalledCrossing",
-        1,
-        60
-      ],
-      [
         "leftAtSignal",
         4,
         60
@@ -6195,18 +6345,23 @@
         60
       ],
       [
+        "unsignalledCrossing",
+        1,
+        60
+      ],
+      [
         "allWayStop",
         3,
         30
       ],
       [
-        "stopSign",
-        2,
+        "hillStop",
+        1,
         20
       ],
       [
-        "hillStop",
-        1,
+        "stopSign",
+        2,
         20
       ],
       [
@@ -6237,7 +6392,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.072292089462280273,
+    "computeSeconds" : 0.11118602752685547,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 413.96248214285424,
@@ -6352,7 +6507,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.023190975189208984,
+    "computeSeconds" : 0.027765989303588867,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 0,
@@ -6383,13 +6538,13 @@
         90
       ],
       [
-        "allWayStop",
-        3,
+        "hillStop",
+        2,
         60
       ],
       [
-        "hillStop",
-        2,
+        "allWayStop",
+        3,
         60
       ],
       [
@@ -6423,6 +6578,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "narrowWithParking",
         101,
         4
@@ -6430,7 +6590,7 @@
     ],
     "fastestMeters" : 11125.830000000004,
     "fastestSeconds" : 1368.7322909210209,
-    "fastestStress" : 1127.0592000000001,
+    "fastestStress" : 1139.0592000000001,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -6467,6 +6627,11 @@
         60
       ],
       [
+        "stopSign",
+        2,
+        30
+      ],
+      [
         "freewayEntry",
         1,
         30
@@ -6477,14 +6642,14 @@
         30
       ],
       [
-        "stopSign",
-        2,
-        30
-      ],
-      [
         "unsignalledRight",
         1,
         15
+      ],
+      [
+        "sideStreetTurn",
+        1,
+        12
       ],
       [
         "residential",
@@ -6499,24 +6664,24 @@
     ],
     "calmerMeters" : 11571.950000000003,
     "calmerSeconds" : 1397.6616410164631,
-    "calmerStress" : 701.00109999999995,
+    "calmerStress" : 713.00109999999995,
     "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.08080601692199707,
+    "computeSeconds" : 0.088850975036621094,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
     "extraSeconds" : 28.92935009544226,
     "fastestFactors" : [
       [
-        "signal",
-        24,
+        "unsignalledLeft",
+        2,
         240
       ],
       [
-        "unsignalledLeft",
-        2,
+        "signal",
+        24,
         240
       ],
       [
@@ -6535,13 +6700,13 @@
         90
       ],
       [
-        "allWayStop",
-        3,
+        "hillStop",
+        2,
         60
       ],
       [
-        "hillStop",
-        2,
+        "allWayStop",
+        3,
         60
       ],
       [
@@ -6575,6 +6740,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "narrowWithParking",
         101,
         4
@@ -6582,7 +6752,7 @@
     ],
     "fastestMeters" : 11125.830000000004,
     "fastestSeconds" : 1368.7322909210209,
-    "fastestStress" : 1127.0592000000001,
+    "fastestStress" : 1139.0592000000001,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
@@ -6599,8 +6769,13 @@
     "calmerFactors" : [
       [
         "signal",
-        30,
-        300
+        23,
+        230
+      ],
+      [
+        "complexJunction",
+        2,
+        80
       ],
       [
         "turn",
@@ -6613,19 +6788,14 @@
         60
       ],
       [
-        "stopAndGo",
-        5,
-        50
-      ],
-      [
         "allWayStop",
-        2,
-        40
+        3,
+        60
       ],
       [
-        "complexJunction",
-        1,
-        40
+        "leftAtSignal",
+        2,
+        30
       ],
       [
         "hillStop",
@@ -6633,41 +6803,46 @@
         30
       ],
       [
-        "leftAtSignal",
+        "stopAndGo",
         2,
         20
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
         "residential",
-        134.69999999999999,
-        4
+        352.89999999999998,
+        11
+      ],
+      [
+        "narrowWithParking",
+        163.09999999999999,
+        7
       ]
     ],
-    "calmerMeters" : 13934.399999999996,
-    "calmerSeconds" : 1657.0899472083029,
-    "calmerStress" : 631.04219999999998,
+    "calmerMeters" : 14835.319999999994,
+    "calmerSeconds" : 1634.0252997494624,
+    "calmerStress" : 614.11310000000003,
     "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.068501949310302734,
+    "computeSeconds" : 0.087630987167358398,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
-    "extraSeconds" : 288.357656287282,
+    "extraSeconds" : 265.29300882844154,
     "fastestFactors" : [
-      [
-        "signal",
-        24,
-        240
-      ],
       [
         "unsignalledLeft",
         2,
+        240
+      ],
+      [
+        "signal",
+        24,
         240
       ],
       [
@@ -6726,6 +6901,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "narrowWithParking",
         101,
         4
@@ -6733,15 +6913,15 @@
     ],
     "fastestMeters" : 11125.830000000004,
     "fastestSeconds" : 1368.7322909210209,
-    "fastestStress" : 1127.0592000000001,
+    "fastestStress" : 1139.0592000000001,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
     "reasons" : [
       "2 fewer left turns across traffic without a signal",
-      "10 fewer stop-and-go stops",
+      "13 fewer stop-and-go stops",
       "1 fewer crossing of a busy street without a signal",
-      "Tradeoff: 6 more traffic signals",
+      "Tradeoff: 1 more intersection of five or more streets",
       "Tradeoff: 1 more highway merge"
     ]
   },
@@ -6750,8 +6930,13 @@
     "calmerFactors" : [
       [
         "signal",
-        30,
-        300
+        23,
+        230
+      ],
+      [
+        "complexJunction",
+        2,
+        80
       ],
       [
         "turn",
@@ -6759,24 +6944,19 @@
         72
       ],
       [
+        "allWayStop",
+        3,
+        60
+      ],
+      [
         "freewayEntry",
         2,
         60
       ],
       [
-        "stopAndGo",
-        5,
-        50
-      ],
-      [
-        "allWayStop",
+        "leftAtSignal",
         2,
-        40
-      ],
-      [
-        "complexJunction",
-        1,
-        40
+        30
       ],
       [
         "hillStop",
@@ -6784,32 +6964,37 @@
         30
       ],
       [
-        "leftAtSignal",
+        "stopAndGo",
         2,
         20
       ],
       [
-        "stopSign",
+        "unsignalledRight",
         1,
         15
       ],
       [
         "residential",
-        134.69999999999999,
-        4
+        352.89999999999998,
+        11
+      ],
+      [
+        "narrowWithParking",
+        163.09999999999999,
+        7
       ]
     ],
-    "calmerMeters" : 13934.399999999996,
-    "calmerSeconds" : 1657.0899472083029,
-    "calmerStress" : 631.04219999999998,
+    "calmerMeters" : 14835.319999999994,
+    "calmerSeconds" : 1634.0252997494624,
+    "calmerStress" : 614.11310000000003,
     "candidates" : 4,
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.055907964706420898,
+    "computeSeconds" : 0.092751979827880859,
     "destination" : "Hyson Boba & Tea",
     "destinationSnapMeters" : 17.408750393960609,
-    "extraSeconds" : 288.357656287282,
+    "extraSeconds" : 265.29300882844154,
     "fastestFactors" : [
       [
         "signal",
@@ -6837,13 +7022,13 @@
         90
       ],
       [
-        "allWayStop",
-        3,
+        "hillStop",
+        2,
         60
       ],
       [
-        "hillStop",
-        2,
+        "allWayStop",
+        3,
         60
       ],
       [
@@ -6877,6 +7062,11 @@
         15
       ],
       [
+        "sideStreetTurn",
+        1,
+        12
+      ],
+      [
         "narrowWithParking",
         101,
         4
@@ -6884,15 +7074,15 @@
     ],
     "fastestMeters" : 11125.830000000004,
     "fastestSeconds" : 1368.7322909210209,
-    "fastestStress" : 1127.0592000000001,
+    "fastestStress" : 1139.0592000000001,
     "mode" : "drive",
     "origin" : "Ballard Library",
     "originSnapMeters" : 43.868584351487677,
     "reasons" : [
       "2 fewer left turns across traffic without a signal",
-      "10 fewer stop-and-go stops",
+      "13 fewer stop-and-go stops",
       "1 fewer crossing of a busy street without a signal",
-      "Tradeoff: 6 more traffic signals",
+      "Tradeoff: 1 more intersection of five or more streets",
       "Tradeoff: 1 more highway merge"
     ]
   },
@@ -6906,7 +7096,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0066329240798950195,
+    "computeSeconds" : 0.011768937110900879,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 4.6714145625487928,
     "extraSeconds" : 0,
@@ -7023,7 +7213,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.055747032165527344,
+    "computeSeconds" : 0.079729080200195312,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 4.6714145625487928,
     "extraSeconds" : 73.55714285714248,
@@ -7134,7 +7324,7 @@
     "caveats" : [
       "Calmer route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.055527091026306152,
+    "computeSeconds" : 0.079758048057556152,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 4.6714145625487928,
     "extraSeconds" : 227.87380952380818,
@@ -7245,7 +7435,7 @@
     "caveats" : [
       "Calmer route: sidewalk data is missing for about 15% of it."
     ],
-    "computeSeconds" : 0.056260943412780762,
+    "computeSeconds" : 0.079702019691467285,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 4.6714145625487928,
     "extraSeconds" : 227.87380952380818,
@@ -7320,7 +7510,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.0071749687194824219,
+    "computeSeconds" : 0.0094379186630249023,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 0,
@@ -7386,13 +7576,13 @@
         20
       ],
       [
-        "stopAndGo",
-        3,
+        "movableBridge",
+        1,
         15
       ],
       [
-        "movableBridge",
-        1,
+        "stopAndGo",
+        3,
         15
       ],
       [
@@ -7431,7 +7621,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.035748004913330078,
+    "computeSeconds" : 0.053541064262390137,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 0,
@@ -7497,13 +7687,13 @@
         20
       ],
       [
-        "stopAndGo",
-        3,
+        "movableBridge",
+        1,
         15
       ],
       [
-        "movableBridge",
-        1,
+        "stopAndGo",
+        3,
         15
       ],
       [
@@ -7588,7 +7778,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.03584599494934082,
+    "computeSeconds" : 0.053372025489807129,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 286.4011428571439,
@@ -7654,13 +7844,13 @@
         20
       ],
       [
-        "stopAndGo",
-        3,
+        "movableBridge",
+        1,
         15
       ],
       [
-        "movableBridge",
-        1,
+        "stopAndGo",
+        3,
         15
       ],
       [
@@ -7748,7 +7938,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.035850048065185547,
+    "computeSeconds" : 0.053500056266784668,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 324.51885714285822,
@@ -7814,13 +8004,13 @@
         20
       ],
       [
-        "stopAndGo",
-        3,
+        "movableBridge",
+        1,
         15
       ],
       [
-        "movableBridge",
-        1,
+        "stopAndGo",
+        3,
         15
       ],
       [
@@ -7862,7 +8052,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.013488054275512695,
+    "computeSeconds" : 0.017675042152404785,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 0,
@@ -7878,13 +8068,13 @@
         100
       ],
       [
-        "complexJunction",
-        2,
+        "stopAndGo",
+        8,
         80
       ],
       [
-        "stopAndGo",
-        8,
+        "complexJunction",
+        2,
         80
       ],
       [
@@ -7962,13 +8152,13 @@
         48
       ],
       [
-        "unsignalledRight",
-        2,
+        "movableBridge",
+        1,
         30
       ],
       [
-        "movableBridge",
-        1,
+        "unsignalledRight",
+        2,
         30
       ]
     ],
@@ -7979,7 +8169,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.051911115646362305,
+    "computeSeconds" : 0.08230900764465332,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 109.66135767119988,
@@ -8015,22 +8205,22 @@
         56
       ],
       [
-        "freewayEntry",
-        1,
-        30
-      ],
-      [
         "leftAtSignal",
         1,
         30
       ],
       [
-        "stopSign",
+        "freewayEntry",
+        1,
+        30
+      ],
+      [
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ]
@@ -8058,13 +8248,13 @@
         140
       ],
       [
-        "complexJunction",
-        2,
+        "stopAndGo",
+        8,
         80
       ],
       [
-        "stopAndGo",
-        8,
+        "complexJunction",
+        2,
         80
       ],
       [
@@ -8083,13 +8273,13 @@
         48
       ],
       [
-        "unsignalledRight",
-        2,
+        "movableBridge",
+        1,
         30
       ],
       [
-        "movableBridge",
-        1,
+        "unsignalledRight",
+        2,
         30
       ]
     ],
@@ -8100,7 +8290,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.051884055137634277,
+    "computeSeconds" : 0.085895895957946777,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 109.66135767119988,
@@ -8136,22 +8326,22 @@
         56
       ],
       [
-        "freewayEntry",
-        1,
-        30
-      ],
-      [
         "leftAtSignal",
         1,
         30
       ],
       [
-        "stopSign",
+        "freewayEntry",
+        1,
+        30
+      ],
+      [
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ]
@@ -8179,13 +8369,13 @@
         140
       ],
       [
-        "complexJunction",
-        2,
+        "stopAndGo",
+        8,
         80
       ],
       [
-        "stopAndGo",
-        8,
+        "complexJunction",
+        2,
         80
       ],
       [
@@ -8204,13 +8394,13 @@
         48
       ],
       [
-        "unsignalledRight",
-        2,
+        "movableBridge",
+        1,
         30
       ],
       [
-        "movableBridge",
-        1,
+        "unsignalledRight",
+        2,
         30
       ]
     ],
@@ -8221,7 +8411,7 @@
     "caveats" : [
 
     ],
-    "computeSeconds" : 0.051453948020935059,
+    "computeSeconds" : 0.075810074806213379,
     "destination" : "Microsoft Café",
     "destinationSnapMeters" : 33.448348149784529,
     "extraSeconds" : 109.66135767119988,
@@ -8257,22 +8447,22 @@
         56
       ],
       [
-        "freewayEntry",
-        1,
-        30
-      ],
-      [
         "leftAtSignal",
         1,
         30
       ],
       [
-        "stopSign",
+        "freewayEntry",
+        1,
+        30
+      ],
+      [
+        "unsignalledRight",
         1,
         15
       ],
       [
-        "unsignalledRight",
+        "stopSign",
         1,
         15
       ]

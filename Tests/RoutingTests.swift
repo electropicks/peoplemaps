@@ -186,6 +186,19 @@ final class StressModelTests: XCTestCase {
         XCTAssertEqual(across[.unsignalledCrossing].cost, 90)
         XCTAssertEqual(cost(Fixture.northbound, Fixture.continueNorth, Junction(signalized: true, crossedArterial: .arterial))[.unsignalledCrossing].amount, 0)
     }
+    func testATurnBetweenSideStreetsCountsAsANearStop() {
+        // Residential onto residential: the turn itself, plus threading the grid. Onto or off an arterial it is only a turn.
+        let west = Fixture.edge(id: 1, from: 1, to: 2, way: 20), b = cost(Fixture.northbound, west)
+        XCTAssertEqual(b[.turn].cost, 8)
+        XCTAssertEqual(b[.sideStreetTurn].amount, 1)
+        XCTAssertEqual(b[.sideStreetTurn].cost, 12)
+        XCTAssertEqual(cost(Fixture.northbound, Fixture.eastArterial)[.sideStreetTurn].amount, 0)
+        XCTAssertEqual(cost(Fixture.northbound, Fixture.continueNorth)[.sideStreetTurn].amount, 0)
+        XCTAssertEqual(cost(Fixture.northbound, west, mode: .bike)[.sideStreetTurn].amount, 0)
+        // Avoiding stops avoids these too; not minding turns does not make them free.
+        let scale = FactorScale(.init([.stops: .avoid, .turns: .dontMind]), mode: .drive)!
+        XCTAssertEqual(scale.stress(b), 12 * 3 + 8 * 0.3, accuracy: 0.001)
+    }
     func testStopsAndHillStarts() {
         var approach = Fixture.northbound; approach.control = .stop; approach.approachGrade = 10
         let b = cost(approach, Fixture.continueNorth)
@@ -486,9 +499,10 @@ final class SeattleTests: XCTestCase {
         XCTAssertLessThan(calmer.metrics.stress, c.fastest.metrics.stress * 0.7)
         XCTAssertLessThanOrEqual(c.extraSeconds, 600)
     }
-    /// Once DIY Tea Lab to Lassi and Spice; on the all-Seattle fixture that trip shares only 71% and a scanned pair stands in.
+    /// Once DIY Tea Lab to Lassi and Spice; on the all-Seattle fixture that trip shares only 71% and a scanned pair stands in
+    /// (scanned again when turns between side streets began to count).
     func testNearlyIdenticalCalmerDriveRouteIsStillOffered() throws {
-        let c = try Self.router.compute(.init(origin: try place("way/52563649"), destination: try place("node/2323841616"), mode: .drive, extraMinutes: 10))
+        let c = try Self.router.compute(.init(origin: try place("way/180889485"), destination: try place("node/2327596805"), mode: .drive, extraMinutes: 10))
         let calmer = try XCTUnwrap(c.calmer, "Most of its length is shared with the fastest route, and it is still the calmer choice")
         XCTAssertLessThan(calmer.metrics.stress, c.fastest.metrics.stress * 0.7)
         XCTAssertLessThan(c.extraSeconds, 60)

@@ -160,6 +160,7 @@ extension Factor {
         case .leftAtSignal: "fewer lefts at signals"
         case .turn: "fewer turns"
         case .stopSign: "fewer stop signs"
+        case .sideStreetTurn: "fewer turns between side streets"
         case .allWayStop: "fewer all-way stops"
         case .signal: "fewer signals"
         case .yield: "fewer yields"
