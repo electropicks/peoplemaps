@@ -13,9 +13,10 @@ struct AcknowledgementsView: View {
             Section {
                 licence("MapLibre Native", "BSD 2-Clause", file: "MapLibre-LICENSE")
                 licence("Ferrostar", "BSD 3-Clause", file: "Ferrostar-LICENSE")
+                licence("Open Sans", "Apache 2.0", file: "OpenSans-LICENSE")
             } header: { SettingsHeader("Software") } footer: {
                 SettingsFooter([
-                    "MapLibre Native draws the map. Ferrostar, © Stadia Maps, is the turn-by-turn navigation core.",
+                    "MapLibre Native draws the map. Ferrostar, © Stadia Maps, is the turn-by-turn navigation core. Street names on the map are set in Open Sans.",
                     "Ferrostar\u{2019}s navigation core includes open-source Rust libraries, each under the MIT, Apache 2.0 or MPL 2.0 licence. Apple frameworks and SF Symbols are used through the iOS SDK.",
                 ])
             }

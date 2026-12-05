@@ -154,6 +154,15 @@ in light is accepted because the word next to the bar says the same thing.
 | `mapPath` | `#C9D4C3` | `#33423B` |
 | `mapLabel` | `#4F6359` (5.7 on land) | `#BDCBC3` (9.5) |
 | `mapWaterLabel` | `#3D6878` (4.0 on water) | `#B4D3DE` (6.5) |
+| `mapStreetLabel` | `#5D6661` | `#C2CCC7` |
+| `mapStreetLabelHalo` | `#FBFBF8` (the street) | `#1A2421` (the land) |
+
+Street names follow their street in Open Sans Semibold with a 1.4 pt halo, the way
+Apple's own map sets them, from the `street_label` tile layer: arterials from z12
+(10.5 to 14 pt), other roads from z13.5 (10 to 13 pt), named paths and trails from z15.
+They sit above the route lines, so the street being followed keeps its name, and below
+place markers, which they keep clear of. Names are shortened like street signs
+("N 36th St").
 
 Water names are italic title case, districts tracked capitals. A district name a
 shown route runs through steps aside. The mockup's motorway `#E9D3B5` isn't drawn:

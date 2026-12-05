@@ -1,1 +1,1 @@
-{"version":8,"name":"Peoplemaps Seattle offline","sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#F1F2EC"}}]}
+{"version":8,"name":"Peoplemaps Seattle offline","glyphs":"asset://Glyphs/{fontstack}/{range}.pbf","sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#F1F2EC"}}]}
