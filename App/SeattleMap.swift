@@ -47,6 +47,8 @@ struct Guidance: Equatable {
     var moving = false
     /// Metres of `coordinates` already driven, 0 on a fresh or rerouted line. The line is drawn in two parts at this point.
     var travelled = 0.0
+    /// Where the upcoming maneuver happens; marked on the line so the next turn can be seen coming.
+    var turn: Coordinate?
     var camera = GuidanceCamera()
     /// Space the guidance chrome covers; the puck is centred in the rest.
     var inset = UIEdgeInsets.zero
@@ -159,6 +161,7 @@ struct SeattleMap: UIViewRepresentable {
         private var puck: MapPuck?
         /// Puck-to-route gap under which no leader is drawn.
         private static let leaderMeters = RerouteGate.reachedMeters
+        private var lastTurn: Coordinate?, turnKey = ""
         /// What the puck's wedge shows, re-applied when its view is rebuilt for a colour change.
         private var puckHeading: Double?
         private var cameraMode: GuidanceCamera.Mode?
@@ -292,6 +295,15 @@ struct SeattleMap: UIViewRepresentable {
                 layer.textHaloBlur = NSExpression(forConstantValue: 0.3)
                 style.addLayer(layer)
             }
+            // The upcoming maneuver: a white dot ringed in the route's colour, on the line.
+            let turnSource = MLNShapeSource(identifier: "turn", shape: nil, options: nil)
+            style.addSource(turnSource)
+            let turn = MLNCircleStyleLayer(identifier: "turn", source: turnSource)
+            turn.circleRadius = NSExpression(forConstantValue: 7)
+            turn.circleColor = NSExpression(forConstantValue: UIColor.white)
+            turn.circleStrokeWidth = NSExpression(forConstantValue: 3.5)
+            turn.circlePitchAlignment = NSExpression(forConstantValue: "map")
+            style.addLayer(turn)
             let places: [(String, Double, Double)] = [("BALLARD",47.668,-122.382),("FREMONT",47.652,-122.351),("WALLINGFORD",47.663,-122.335),("QUEEN ANNE",47.637,-122.360),("Lake Union",47.639,-122.335),("UNIVERSITY\nDISTRICT",47.665,-122.313)]
             labels = places.map { title, lat, lon in
                 let annotation = MapLabel(); annotation.title = title
@@ -684,6 +696,12 @@ struct SeattleMap: UIViewRepresentable {
                 guidanceKey = key
             }
             drawProgress(g, style: style)
+            if g.turn != lastTurn || key != turnKey {
+                lastTurn = g.turn; turnKey = key
+                (style.layer(withIdentifier: "turn") as? MLNCircleStyleLayer)?.circleStrokeColor = constant(g.calmer ? .calmer : .fastest)
+                let point = g.turn.map { c in let f = MLNPointFeature(); f.coordinate = CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon); return f }
+                (style.source(withIdentifier: "turn") as? MLNShapeSource)?.shape = point
+            }
             // The arrow keeps the last known course while stopped, as the map does; the dot never invents one.
             let heading = g.heading
             let aimed = g.camera.mode == .followCompass ? (g.compass ?? g.heading) : g.heading
@@ -796,6 +814,7 @@ struct SeattleMap: UIViewRepresentable {
             setInsetInPlace(map, .zero)
             clearRoutes(style)
             (style.source(withIdentifier: "leader") as? MLNShapeSource)?.shape = nil
+            (style.source(withIdentifier: "turn") as? MLNShapeSource)?.shape = nil; lastTurn = nil; turnKey = ""
             #if DEBUG
             MapDebug.shared.leaderMeters = 0
             #endif
@@ -850,6 +869,8 @@ struct SeattleMap: UIViewRepresentable {
                 layer.textHaloColor = constant(.mapStreetLabelHalo)
             }
             (style.layer(withIdentifier: "leader") as? MLNLineStyleLayer)?.lineColor = constant(latest?.guidance?.calmer == true ? .calmer : .fastest)
+            (style.layer(withIdentifier: "turn") as? MLNCircleStyleLayer)?.circleStrokeColor = constant(latest?.guidance?.calmer == true ? .calmer : .fastest)
+            (style.layer(withIdentifier: "turn") as? MLNCircleStyleLayer)?.circleStrokeColor = constant(latest?.guidance?.calmer == true ? .calmer : .fastest)
             // Annotation views are drawn once, so re-add them to pick up the new colours.
             let extras: [MLNPointAnnotation] = guidanceAnnotations + (puck.map { [$0] } ?? []) + (userDot.map { [$0] } ?? [])
             map.removeAnnotations(shownLabels + endpoints + pinAnnotations + extras)

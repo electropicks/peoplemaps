@@ -17,8 +17,12 @@ public struct HeadingBlender: Equatable, Sendable {
     public private(set) var courseWeight = 0.0
     private var usingCourse = false
     private var last: Date?
+    /// In a car the phone lies any way round, so its compass says nothing about the car: once a course has been
+    /// seen, a stop keeps the last one instead of handing over to the compass.
+    public let holdsCourse: Bool
+    private var held: Double?
 
-    public init() {}
+    public init(holdsCourse: Bool = false) { self.holdsCourse = holdsCourse }
 
     /// The heading to show in degrees from north, or nil when nothing is known and the caller keeps what it had.
     /// `course` is nil when invalid. A nil `speed` with a known course counts as moving (the simulated provider has none).
@@ -27,6 +31,10 @@ public struct HeadingBlender: Equatable, Sendable {
         else if let speed { usingCourse = speed >= Self.courseSpeed || (usingCourse && speed >= Self.releaseSpeed) }
         else { usingCourse = true }
         defer { last = now }
+        if holdsCourse {
+            if usingCourse, let course { held = Self.normalized(course) }
+            else if let held { courseWeight = 1; return held }
+        }
         switch (course, compass) {
         case (nil, nil): return nil
         case (nil, let compass?): courseWeight = 0; return Self.normalized(compass)
