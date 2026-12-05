@@ -37,4 +37,11 @@ final class GuidanceTripUITests: PeoplemapsUITestCase {
         mute.tap(); waitForLabel(mute, "Mute voice")
         mute.tap(); waitForLabel(mute, "Unmute voice")
     }
+    @MainActor func testGuidanceNamesTheStreetBeingTravelled() {
+        let app = launch(simulateRoute: true)
+        app.buttons["start-navigation"].tap()
+        let street = app.staticTexts["guidance-street"]
+        XCTAssertTrue(street.waitForExistence(timeout: 20), "The map draws no street names, so guidance names the street")
+        XCTAssertTrue(street.label.hasPrefix("On "))
+    }
 }

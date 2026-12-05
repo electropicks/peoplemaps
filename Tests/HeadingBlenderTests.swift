@@ -74,4 +74,18 @@ final class HeadingBlenderTests: XCTestCase {
         XCTAssertEqual(b.update(course: nil, speed: nil, compass: -10, at: t0)!, 350, accuracy: 0.001)
         XCTAssertEqual(b.update(course: nil, speed: nil, compass: 370, at: t0)!, 10, accuracy: 0.001)
     }
+
+    func testDrivingKeepsTheLastCourseAtAStopWhateverTheCompassSays() {
+        var b = HeadingBlender(holdsCourse: true)
+        var now = t0
+        XCTAssertEqual(b.update(course: nil, speed: 0, compass: 40, at: now)!, 40, accuracy: 0.001, "Before the first movement the compass is all there is")
+        now = now.addingTimeInterval(1)
+        XCTAssertEqual(b.update(course: 90, speed: 8, compass: 40, at: now)!, 90, accuracy: 0.001)
+        for (course, compass) in [(200.0 as Double?, 300.0), (nil, 10.0), (91, 180)] {
+            now = now.addingTimeInterval(1)
+            XCTAssertEqual(b.update(course: course, speed: 0.2, compass: compass, at: now)!, 90, accuracy: 0.001, "Stopped at a light the map must not swing")
+        }
+        now = now.addingTimeInterval(1)
+        XCTAssertEqual(b.update(course: 180, speed: 6, compass: 300, at: now)!, 180, accuracy: 0.001, "Moving again, the course is back at once")
+    }
 }
