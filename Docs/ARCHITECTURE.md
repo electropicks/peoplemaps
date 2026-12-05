@@ -64,9 +64,9 @@ are not modeled. Missing OSM restrictions can still produce infeasible routes.
 
 `Core/Resources/seattle-map.pmtiles` is PMTiles v3 holding Mapbox Vector Tiles (version 2), zoom 8 to 14, overzoomed
 by MapLibre to the app's maximum of 18. The app opens it with `pmtiles://file://`. `Scripts/build_tiles.py` writes
-it, stdlib only. Each tile has at most one feature per source layer (all lines one MultiLineString, all polygons one
-MultiPolygon), with no properties or names. The style never filters, so zoom detail is decided only by what each
-layer holds.
+it, stdlib only. Each tile has at most one feature per drawn source layer (all lines one MultiLineString, all polygons
+one MultiPolygon), with no properties. The style never filters those, so zoom detail is decided only by what each
+layer holds. Street names are a separate layer, `street_label`, with one MultiLineString per class and name in a tile.
 
 | Source layer | Type | Contents and first zoom |
 |---|---|---|
@@ -76,7 +76,17 @@ layer holds.
 | `road` | line | z11: tertiary and the motorway, trunk and primary links. z12: secondary and tertiary links, residential, unclassified, living street, busway. z13: pedestrian, service with no `service` tag or an alley. z14: other service |
 | `path` | line | z12: cycleway. z14: footway, path, steps, track |
 
+| `street_label` | line | Named ways of the drawn layers, properties `class` (`arterial`, `road`, `path`) and `name`. z11: arterial. z13: road. z14: path |
+
 Other `highway` values and `area=yes` ways are not drawn.
+
+**Street names.** `label_name` takes the OSM `name` (a motorway or trunk with none uses its `ref`) and shortens it the
+way street signs do: suffixes after the first word (Avenue to Ave, Street to St, Junior to Jr and so on) and, in names
+of three words or more, a direction at either end (North 36th Street to N 36th St). Sidewalks and crossings carry no
+label. `stitch` joins the ways of one class and name that share an end, so a street is one line long enough to carry
+its name. The app draws the layer with MapLibre symbol layers placed along the line (one per class, arterials first,
+from z12, z13.5 and z15), in Open Sans Semibold from glyph PBFs bundled in `App/Glyphs/` (`asset://` in
+`App/offline-style.json`); nothing is fetched at runtime.
 
 | Zoom | Extent | Buffer | Simplify | Drop polygon under |
 |---:|---:|---:|---:|---:|
