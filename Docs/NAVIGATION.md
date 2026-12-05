@@ -89,11 +89,21 @@ sense of direction.
   above that. A change of source fades over 0.6 s along the shorter arc, then the usual
   halfway smoothing applies (changes under 2 degrees are ignored). With no compass the
   course is used only while moving; with neither the last heading stays. Walking and
-  cycling are mostly under 2 m/s, so they follow the compass. `NavigationController`
+  cycling are mostly under 2 m/s, so they follow the compass. Driving is different
+  (`holdsCourse`): a phone in a car lies any way round, so its compass says nothing
+  about the car, and a logged trip showed the map swinging at every light. Once a
+  drive has had a course, a stop keeps the last one; the compass is used only before
+  the first movement. `NavigationController`
   holds the blended `heading`; `ExploreView` feeds it from the existing heading flow
   (`LocationPermission.compass`), which asks for a 2 degree filter while guiding and 8
   otherwise. Not verified on a real device yet: the compass calibration prompt and
   magnetic interference in a car.
+- **Where am I, where is the turn.** The map draws no street names, so guidance says
+  them itself. A glass pill above the trip bar names the street being travelled
+  (`NavigationPlan.street(atMeters:)`, from the route's own edges; hidden on an unnamed
+  stretch, off the route, before reaching it and while rerouting). The point of the
+  upcoming maneuver is a white dot ringed in the route's colour on the line (`turn`
+  layer in `SeattleMap`), absent before setting off and when only the arrival is left.
 - **Controls.** Mute and the report flag are one glass capsule; the camera button stands
   alone in a bottom corner (`DESIGN.md` 4.7).
 

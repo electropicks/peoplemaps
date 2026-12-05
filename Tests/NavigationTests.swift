@@ -27,6 +27,15 @@ private enum Grid {
 }
 
 final class NavigationPlanTests: XCTestCase {
+    func testThePlanKnowsWhichStreetEachMetreIsOn() {
+        let plan = Grid.route([Grid.edge(0, (0, 0), (0, 100), name: "Main Street"), Grid.edge(1, (0, 100), (0, 200), name: ""),
+                               Grid.edge(2, (0, 200), (100, 200), name: "Northwest Oak Avenue")]).navigationPlan(mode: .drive)
+        XCTAssertEqual(plan.streets.map(\.name), ["Main St", "", "NW Oak Ave"])
+        XCTAssertEqual(plan.street(atMeters: -5), "Main St")
+        XCTAssertEqual(plan.street(atMeters: 99), "Main St")
+        XCTAssertNil(plan.street(atMeters: 101), "An unnamed stretch has no name to show")
+        XCTAssertEqual(plan.street(atMeters: 1e9), "NW Oak Ave")
+    }
     func testLeftTurnAtNamedJunction() {
         let plan = Grid.turnRoute(90)
         XCTAssertEqual(plan.steps.map(\.maneuver), [.depart, .turn(.left), .arrive])

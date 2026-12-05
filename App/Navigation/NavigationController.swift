@@ -43,6 +43,11 @@ final class NavigationController {
     private(set) var routeVersion = 0
     /// Metres of `routeGeometry` already driven; 0 on a fresh route, so a reroute never inherits the old split.
     private(set) var travelledMeters = 0.0
+    /// The street being travelled, from the route; nil on an unnamed stretch or while off the route.
+    private(set) var currentStreet: String?
+    /// Where the upcoming maneuver happens, for the map's marker; nil before setting off and at the last step.
+    private(set) var turnPoint: Coordinate?
+    @ObservationIgnored private var offRoute = false
     @ObservationIgnored private var routeMeters = 0.0
     /// Routes installed after the first one in this trip.
     private(set) var rerouteCount = 0
@@ -199,7 +204,7 @@ final class NavigationController {
         tripMeters = adapted.plan.meters; tripSeconds = adapted.plan.seconds
         tripNotes = Self.notes(comparison, calmer: usingCalmer)
         tripCost = Self.cost(comparison, calmer: usingCalmer)
-        hasArrived = false; isRerouting = false; isActive = true; rerouteCount = 0; blender = HeadingBlender(); refreshHeading()
+        hasArrived = false; isRerouting = false; isActive = true; rerouteCount = 0; blender = HeadingBlender(holdsCourse: request.mode == .drive); refreshHeading()
         arrivalHandled = false; paused = false; lastSpoken = ""; spokenLog = []; tripID = UUID()
         tripDraft = UsageLogger.Draft(comparison: comparison, started: usingCalmer ? .calmer : .fastest)
         loggedStep = -1; loggedSpoken = ""
@@ -297,7 +302,7 @@ final class NavigationController {
         active = nil; known = [:]
         isActive = false; hasArrived = false; isRerouting = false
         currentStep = nil; thenStep = nil; tripNotes = []; tripCost = nil; coordinate = nil; course = nil; speed = nil; heading = nil; isMoving = false; blender = HeadingBlender()
-        routeGeometry = []; stepIndex = 0
+        routeGeometry = []; stepIndex = 0; currentStreet = nil; turnPoint = nil
         distanceToManeuver = 0; remainingMeters = 0; remainingSeconds = 0
     }
 
@@ -344,7 +349,8 @@ final class NavigationController {
         }
         // The engine snaps every fix onto the route. Clearly off it, the map shows the fix itself, and the gate may start a reroute.
         var location = state.preferredUserLocation
-        if case let .navigating(_, raw, _, _, _, _, _, _, _, _, _) = state.tripState, judge(raw) { location = raw }
+        offRoute = false
+        if case let .navigating(_, raw, _, _, _, _, _, _, _, _, _) = state.tripState, judge(raw) { location = raw; offRoute = true }
         if let location {
             coordinate = Coordinate(lat: location.coordinates.lat, lon: location.coordinates.lng)
             course = location.courseOverGround.map { Double($0.degrees) }
@@ -358,6 +364,7 @@ final class NavigationController {
             arrive()
             remainingMeters = 0; remainingSeconds = 0; distanceToManeuver = 0
             if let plan = active?.plan { stepIndex = plan.steps.count - 1; currentStep = plan.steps.last; thenStep = nil }
+            currentStreet = nil; turnPoint = nil
         case .idle:
             break
         case let .navigating(_, _, _, remaining, _, progress, _, _, _, spoken, _):
@@ -385,6 +392,10 @@ final class NavigationController {
                                                "instruction": .string(plan.steps[shown].instruction), "meters": .num(progress.distanceToNextManeuver)])
             }
             thenStep = shown + 1 < plan.steps.count ? plan.steps[shown + 1] : nil
+            let street = offRoute || !hasReachedRoute ? nil : plan.street(atMeters: travelledMeters)
+            if street != currentStreet { currentStreet = street }
+            let turn = shown > 0 && shown < plan.steps.count - 1 ? plan.steps[shown].coordinates.first : nil
+            if turn != turnPoint { turnPoint = turn }
         }
     }
 }

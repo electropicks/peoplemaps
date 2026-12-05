@@ -46,8 +46,20 @@ public struct NavigationPlan: Sendable {
     public let mode: TravelMode
     public let meters: Double
     public let seconds: Double
-    public init(steps: [NavigationStep], mode: TravelMode, meters: Double, seconds: Double) {
-        self.steps = steps; self.mode = mode; self.meters = meters; self.seconds = seconds
+    /// Where each street of the route begins, in metres from the start, in order; unnamed stretches carry "".
+    public let streets: [StreetSpan]
+    public struct StreetSpan: Sendable, Equatable {
+        public let fromMeters: Double
+        public let name: String
+    }
+    public init(steps: [NavigationStep], mode: TravelMode, meters: Double, seconds: Double, streets: [StreetSpan] = []) {
+        self.steps = steps; self.mode = mode; self.meters = meters; self.seconds = seconds; self.streets = streets
+    }
+
+    /// The street the route is on `meters` from its start, shortened as instructions are; nil on an unnamed stretch.
+    public func street(atMeters meters: Double) -> String? {
+        let name = streets.last { $0.fromMeters <= max(0, meters) }?.name ?? ""
+        return name.isEmpty ? nil : name
     }
 }
 
@@ -151,7 +163,13 @@ struct NavigationBuilder {
                                         seconds: meters * secondsPerMeter, coordinates: coordinates, calmNote: note))
         }
         steps.append(arrive)
-        return NavigationPlan(steps: steps, mode: mode, meters: route.metrics.meters, seconds: route.metrics.seconds)
+        var streets: [NavigationPlan.StreetSpan] = [], along = 0.0
+        for e in edges {
+            let name = Self.shorten(e.name)
+            if streets.last?.name != name { streets.append(.init(fromMeters: along, name: name)) }
+            along += e.meters
+        }
+        return NavigationPlan(steps: steps, mode: mode, meters: route.metrics.meters, seconds: route.metrics.seconds, streets: streets)
     }
 
     static func direction(_ angle: Double) -> TurnDirection {

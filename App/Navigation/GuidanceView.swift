@@ -45,6 +45,7 @@ struct GuidanceOverlay: View {
         .onChange(of: landscape) { report() }
         .animation(Motion.content(reduceMotion), value: navigator.isRerouting)
         .animation(Motion.content(reduceMotion), value: navigator.calmNote)
+        .animation(Motion.content(reduceMotion), value: navigator.currentStreet)
         .animation(Motion.panel(reduceMotion), value: navigator.hasArrived)
         .animation(Motion.content(reduceMotion), value: camera)
         .onAppear { withAnimation(Motion.panel(reduceMotion)) { shown = true } }
@@ -95,7 +96,10 @@ struct GuidanceOverlay: View {
             }
             Spacer(minLength: 0)
             if camera.mode == .free, !navigator.hasArrived { recenterPill.padding(.bottom, 8).transition(.opacity.combined(with: .scale(scale: 0.9))) }
-            HStack(alignment: .bottom) { attribution; Spacer(); cameraButton }.padding(.horizontal, 12)
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 8) { if !navigator.hasArrived { streetPill }; attribution }
+                Spacer(); cameraButton
+            }.padding(.horizontal, 12)
             ZStack(alignment: .bottom) {
                 if navigator.hasArrived { arrivalSheet.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
                 else if shown { tripBar.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
@@ -140,6 +144,7 @@ struct GuidanceOverlay: View {
                         mapButtons
                         if camera.mode == .free, !navigator.hasArrived { recenterPill.padding(.top, 8).transition(.opacity.combined(with: .scale(scale: 0.9))) }
                         Spacer()
+                        if !navigator.hasArrived { streetPill }
                         cameraButton
                         attribution
                     }.padding(.vertical, 12).padding(.trailing, 16)
@@ -402,6 +407,17 @@ struct GuidanceOverlay: View {
         .animation(Motion.content(reduceMotion), value: marked)
         .accessibilityLabel(marked ? "Marked" : "Mark this moment").accessibilityHint("Saves where you are on this phone, to report later")
         .accessibilityIdentifier("mark-moment")
+    }
+
+    /// The street being travelled, under the puck: with no street names on the map itself, this is what says where you are.
+    @ViewBuilder private var streetPill: some View {
+        if let street = navigator.currentStreet, !navigator.isRerouting {
+            Text(street).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, 14).frame(minHeight: 34)
+                .floatingSurface(in: Capsule(), veil: .light)
+                .accessibilityLabel("On \(street)").accessibilityIdentifier("guidance-street")
+                .id(street).transition(.opacity)
+        }
     }
 
     /// Shown after the user pans or pinches; returns to the follow mode they left, as Apple Maps does.
