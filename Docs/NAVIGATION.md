@@ -28,22 +28,34 @@ Screens: the "navigation" rows of the design canvas
    without the permission: browsing and comparing never ask.
 6. **Units follow the device locale** (feet/miles in the US) in both the
    banner and the voice.
-7. **Off-route thresholds:** the engine flags a fix off-route at 50 m driving
-   and 30 m cycling and walking, measured from the current step. `RerouteGate`
-   (`Core/RerouteGate.swift`) decides which flagged fixes start a reroute: the
-   fix must be off by more than that base plus its own accuracy radius plus one
-   second of travel, for three fixes in a row; at least 10 s must have passed
-   since the route was installed; and while the user has not yet been on a
-   route (its first coordinate is a snapped node, up to 400 m off) only moving
-   away from it, or travelling past where it starts, counts. Ferrostar's own
-   throttling (5 s, 50 m) still applies underneath. A reroute keeps the
-   destination, mode, extra-time budget and calmer/fastest choice. The map
-   replaces the line in place when a reroute lands, and draws a dashed leader
-   from the device's own fix to the route's first coordinate while they are more
-   than 25 m apart and the gate has not seen the user on the route. The gate
-   and the leader both read Ferrostar's raw `userLocation`, not the snapped one,
-   so "on the route" means a fix with accuracy of 25 m or better within 25 m of
-   the line; a poor fix keeps the leader.
+7. **Rerouting, ours and eager.** A new route takes a fraction of a second on the phone, so being told to turn back
+   to a route already left costs far more than replacing one that was fine. The engine's own off-route check is off
+   (`routeDeviationTracking: .none`). `NavigationController` shows every raw fix to `RerouteGate`
+   (`Core/RerouteGate.swift`), measured against the stretch of route around where the trip has got to (50 m behind to
+   500 m ahead, so a later stretch passing nearby cannot hide a wrong turn), and works the new route out itself.
+   - *Off the line:* more than 30 m driving, 25 m cycling or walking, plus the fix's own accuracy radius, for two
+     fixes in a row. Three times that on a fix of 25 m accuracy or better needs only one (back from the background).
+   - *A turn the route did not take:* driving or cycling at 3 m/s or more, over 10 m plus accuracy from the line, and
+     travelling more than 60 degrees off the way the route runs there, for two fixes. This catches a missed turn about
+     two seconds past the corner.
+   - *Not on the route yet* (its first coordinate is a snapped node, up to 400 m off): heading for it is not leaving
+     it. It is replaced once the user is moving and the distance has grown for three fixes, or 40 m have been covered
+     without getting closer, or the fix is farther out than the route's start ever was.
+   - A fix with accuracy worse than 50 m says nothing. At least 5 s pass between a route being installed and the next
+     reroute (12 s before the route has been reached). A reroute that finds no route keeps the old one and asks again
+     after the same wait.
+   - *Carrying on, not turning back:* a reroute from a fix moving at 3 m/s or more passes its course to the router
+     (`RouteRequest.heading`, driving and cycling). The route then begins with the edge being travelled, in that
+     direction (`NativeRouter.leadEdge`: nearest edge within 30 m running within 45 degrees of the course), so it never
+     starts from a node behind the user or with a U-turn. From a standstill it starts at the nearest node as before.
+   - A reroute keeps the destination, mode, extra-time budget and calmer/fastest choice. The map replaces the line in
+     place when it lands; the "Rerouting" card shows only when one takes longer than 0.6 s. While a fix is clearly off
+     the line the marker shows the fix itself, not a point snapped to the route. The dashed leader runs from the
+     device's own fix to the route's first coordinate while they are more than 25 m apart and the gate has not seen
+     the user on the route ("on the route" means a fix with accuracy of 25 m or better within 25 m of the line).
+   - Why: on a 2 December 2026 drive the first route was asked for from a 160 m fix and began 67 m from the car; the
+     earlier gate (50 m plus accuracy plus a second of travel, three fixes, and for a route not yet reached twice the
+     gap in travel) took 60 s to replace it.
 8. **Testing:** Debug builds can replay a route with Ferrostar's simulated
    location provider (`--simulate-route`), which the UI tests use. Real-road
    feel needs the user's iPhone.

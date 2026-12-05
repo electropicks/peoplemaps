@@ -9,6 +9,8 @@ struct AdaptedRoute: @unchecked Sendable {
     let destination: Place
     /// The route in full for the detailed log; nil unless that is on.
     var record: DriveLog.RouteRecord?
+    /// Metres from where the route was asked for to its first coordinate; nil when it was not asked for from a fix.
+    var startGap: Double?
     /// Parallel to `plan.steps`: the calm note of the maneuver that begins each step.
     var calmNotes: [String?] { plan.steps.map(\.calmNote) }
 }

@@ -422,6 +422,33 @@ final class SeattleTests: XCTestCase {
     private static let router = NativeRouter(graph: graph)
     private func place(_ id: String) throws -> Place { try XCTUnwrap(Self.graph.places.first { $0.id == id }) }
 
+    /// A reroute on the move carries on along the street being driven: the route begins with the edge under the car, in its
+    /// direction, and the turn out of it is never back the way it came.
+    func testARouteAskedForOnTheMoveContinuesAlongTheStreetBeingDriven() throws {
+        let kerry = try place("way/1330250100"), gasWorks = try place("way/50786465")
+        let base = try Self.router.compute(.init(origin: kerry, destination: gasWorks, mode: .drive, extraMinutes: 0)).fastest
+        // A two-way block of at least 60 m, some way into the trip.
+        let edge = try XCTUnwrap(base.edges.dropFirst(5).first { e in
+            e.meters >= 60 && e.coordinates.count == 2 && Self.graph.edges.contains { $0.from == e.to && $0.to == e.from && $0.modes.contains(.drive) }
+        })
+        let a = edge.coordinates[0], b = edge.coordinates[1]
+        let here = Place(id: "current-location", name: "Current location", lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2, category: "gps")
+        let along = RouteLine.bearing(a, b)
+        let onward = try Self.router.compute(.init(origin: here, destination: gasWorks, mode: .drive, extraMinutes: 5, heading: along))
+        XCTAssertEqual(onward.fastest.edgeIDs.first, edge.id)
+        XCTAssertEqual(onward.calmer?.edgeIDs.first ?? edge.id, edge.id)
+        XCTAssertLessThan(onward.originSnapMeters, 5)
+        XCTAssertEqual(onward.snappedOrigin, a)
+        // Facing the other way, the route starts with the same block driven the other way, and does not turn straight back.
+        let back = try Self.router.compute(.init(origin: here, destination: gasWorks, mode: .drive, extraMinutes: 0, heading: (along + 180).truncatingRemainder(dividingBy: 360))).fastest
+        XCTAssertEqual(back.edges.first?.from, edge.to); XCTAssertEqual(back.edges.first?.to, edge.from)
+        XCTAssertNotEqual(back.edges.dropFirst().first?.to, edge.to)
+        // Walking ignores the heading, and so does a fix on no street.
+        let walk = try Self.router.compute(.init(origin: here, destination: gasWorks, mode: .walk, extraMinutes: 0, heading: along))
+        XCTAssertEqual(walk.fastest.edgeIDs, try Self.router.compute(.init(origin: here, destination: gasWorks, mode: .walk, extraMinutes: 0)).fastest.edgeIDs)
+        XCTAssertNil(Self.router.leadEdge(at: here.coordinate, heading: along + 90, mode: .drive))
+    }
+
     func testRoutesAreContinuousLegalAndWithinBudgetInEveryMode() throws {
         let (g, router) = (Self.graph, Self.router)
         for mode in TravelMode.allCases {

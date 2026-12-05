@@ -31,4 +31,33 @@ public enum RouteLine {
         }
         return (line, [])
     }
+
+    /// Compass bearing from `a` to `b`, in degrees from north.
+    public static func bearing(_ a: Coordinate, _ b: Coordinate) -> Double {
+        let x = (b.lon - a.lon) * cos((a.lat + b.lat) * .pi / 360), y = b.lat - a.lat
+        return (atan2(x, y) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+    }
+
+    /// The nearest point of the stretch of line between `fromMeters` and `toMeters` along it: how far away it is, which
+    /// way the line runs there, and how far along. At a corner the leg leaving it wins, since that is the way the route goes
+    /// next. Nil for a line of fewer than two coordinates or a stretch that holds none of it.
+    public static func nearest(_ line: [Coordinate], to point: Coordinate, fromMeters: Double = 0, toMeters: Double = .infinity)
+        -> (meters: Double, bearing: Double, along: Double)? {
+        guard line.count > 1 else { return nil }
+        var best: (meters: Double, bearing: Double, along: Double)?
+        var start = 0.0
+        for i in 1..<line.count {
+            let a = line[i - 1], b = line[i], leg = a.distance(to: b)
+            defer { start += leg }
+            guard leg > 0, start + leg >= fromMeters else { continue }
+            if start > toMeters { break }
+            let d = point.distance(toSegment: a, b)
+            if best == nil || d <= best!.meters + 0.5 {
+                // How far along the leg the nearest point is, from the two end distances.
+                let da = point.distance(to: a), t = min(1, max(0, da * da - d * d).squareRoot() / leg)
+                best = (min(d, best?.meters ?? d), bearing(a, b), start + t * leg)
+            }
+        }
+        return best
+    }
 }
