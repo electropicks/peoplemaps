@@ -186,6 +186,29 @@ def decode_tile(raw):
         out[name] = (ext, feats)
     return out
 
+def feature_props(raw):
+    """{layer: [(properties, lines)]}, each feature's string properties and geometry, in the tile's order."""
+    out = {}; p = 0
+    def msgs(b):
+        q = 0
+        while q < len(b):
+            key, q = varint(b, q)
+            if key & 7 == 2: n, q = varint(b, q); yield key >> 3, b[q:q + n]; q += n
+            else: v, q = varint(b, q); yield key >> 3, v
+    for _, layer in msgs(raw):
+        parts = list(msgs(layer)); name = next(v.decode() for k, v in parts if k == 1)
+        keys = [v.decode() for k, v in parts if k == 3]; vals = [dict(msgs(v))[1].decode() for k, v in parts if k == 4]
+        feats = []
+        for k, v in parts:
+            if k != 2: continue
+            f = dict(msgs(v)); tags = []; t = f.get(2, b''); r = 0
+            while r < len(t): u, r = varint(t, r); tags.append(u)
+            g = []; gb = f[4]; r = 0
+            while r < len(gb): u, r = varint(gb, r); g.append(u)
+            feats.append(({keys[a]: vals[b] for a, b in zip(tags[::2], tags[1::2])}, shapes(g)))
+        out[name] = feats
+    return out
+
 def shapes(g):
     i = x = y = 0; out = []; unzig = lambda u: (u >> 1) ^ -(u & 1)
     while i < len(g):
@@ -233,7 +256,8 @@ class TileWriterTests(unittest.TestCase):
         self.assertEqual(head['leaf'][1], 0)
         self.assertEqual((summary['bytes'], summary['addressedTiles']), (len(data), head['addressed']))
         self.assertEqual(summary['tileEntries'], head['entries']); self.assertEqual(summary['distinctTiles'], head['contents'])
-        self.assertEqual([l['id'] for l in head['meta']['vector_layers']], ['arterial', 'park', 'path', 'road', 'water'])
+        self.assertEqual([l['id'] for l in head['meta']['vector_layers']], ['arterial', 'park', 'path', 'road', 'street_label', 'water'])
+        self.assertEqual(head['meta']['vector_layers'][4]['fields'], {'class': 'String', 'name': 'String'})
         self.assertEqual(head['meta']['attribution'], '© OpenStreetMap contributors')
         W, S, E, N = head['bounds']; self.assertTrue(W <= -122.35 and E >= -122.32 and S <= 47.62 and N >= 47.63)
     def test_layers_appear_at_their_first_zoom(self):
@@ -276,6 +300,30 @@ class TileWriterTests(unittest.TestCase):
         self.assertGreater(head['leaf'][1], 0); self.assertLessEqual(127 + head['root'][1], 16384)
         self.assertEqual(len(tiles), summary['addressedTiles'])
         self.assertTrue(all(decode_tile(t) for t in tiles.values()))
+    def test_street_names(self):
+        self.assertEqual(build_tiles.label_name({'highway': 'residential', 'name': 'N  36th St'}), 'N 36th St')
+        self.assertEqual(build_tiles.label_name({'highway': 'residential', 'name': 'North 36th Street'}), 'N 36th St')
+        self.assertEqual(build_tiles.label_name({'highway': 'primary', 'name': 'Martin Luther King Junior Way South'}), 'Martin Luther King Jr Way S')
+        self.assertEqual(build_tiles.label_name({'highway': 'residential', 'name': 'Avenue North'}), 'Avenue North')
+        self.assertEqual(build_tiles.label_name({'highway': 'residential', 'name': 'North Street'}), 'North St')
+        self.assertEqual(build_tiles.label_name({'highway': 'motorway', 'ref': 'I 5'}), 'I 5')
+        self.assertIsNone(build_tiles.label_name({'highway': 'residential', 'ref': 'X'}))
+        self.assertIsNone(build_tiles.label_name({'highway': 'footway', 'footway': 'sidewalk', 'name': 'Fremont Ave N'}))
+        a, b, c = (-122.350, 47.650), (-122.349, 47.650), (-122.348, 47.650)
+        # Pieces of one street join whichever way they were drawn; a loop stays one line.
+        self.assertEqual(build_tiles.stitch([[b, c], [b, a]]), [[c, b, a]])  # direction is free: labels turn upright
+        self.assertEqual(build_tiles.stitch([[a, b], [c, (-122.0, 47.0)]]), [[a, b], [c, (-122.0, 47.0)]])
+        self.assertEqual(build_tiles.stitch([[a, b], [b, c], [c, a]]), [[a, b, c, a]])
+        labels = {('road', 'N 36th St'): [[a, b], [b, c]], ('arterial', 'Fremont Ave N'): [[(-122.3495, 47.649), (-122.3495, 47.651)]]}
+        data, _ = build_tiles.build({}, {}, labels); _, tiles = read_archive(data)
+        x, y, _, _ = tile_at(*b, 14)
+        feats = feature_props(tiles[build_tiles.zxy_to_id(14, x, y)])['street_label']
+        self.assertEqual([f[0] for f in feats], [{'class': 'arterial', 'name': 'Fremont Ave N'}, {'class': 'road', 'name': 'N 36th St'}])
+        self.assertEqual(len(feats[1][1]), 1)  # the two pieces arrive as one line
+        zooms = {}
+        for tid, raw in tiles.items():
+            for props, _ in feature_props(raw).get('street_label', []): zooms.setdefault(props['class'], set()).add(zoom_of(tid))
+        self.assertEqual((min(zooms['arterial']), min(zooms['road'])), (11, 13))
     def test_same_input_same_bytes(self):
         self.assertEqual(self.small()[0], self.small()[0])
 

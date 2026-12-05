@@ -26,7 +26,48 @@ def map_line(tags):
     return HIGHWAY.get(h)
 
 POLY_START = {'water': 8, 'park': 10}
-LAYER_MINZOOM = {'arterial': 8, 'park': 10, 'path': 12, 'road': 11, 'water': 8}
+LAYER_MINZOOM = {'arterial': 8, 'park': 10, 'path': 12, 'road': 11, 'street_label': 11, 'water': 8}
+LAYER_FIELDS = {'street_label': {'class': 'String', 'name': 'String'}}
+
+# Street names ride in their own layer, one feature per class and name in a tile, from these zooms.
+LABEL_START = {'arterial': 11, 'road': 13, 'path': 14}
+DIRECTIONS = {'North': 'N', 'South': 'S', 'East': 'E', 'West': 'W', 'Northeast': 'NE', 'Northwest': 'NW', 'Southeast': 'SE', 'Southwest': 'SW'}
+SUFFIXES = {'Avenue': 'Ave', 'Street': 'St', 'Boulevard': 'Blvd', 'Drive': 'Dr', 'Place': 'Pl', 'Court': 'Ct', 'Road': 'Rd',
+            'Lane': 'Ln', 'Terrace': 'Ter', 'Parkway': 'Pkwy', 'Highway': 'Hwy', 'Junior': 'Jr', 'Circle': 'Cir', 'Square': 'Sq'}
+def label_name(tags):
+    """The text a street's label shows: its name shortened the way street signs and maps write it ("N 36th St"), or for a
+    motorway or trunk with none, its ref ("I 5"). None when unnamed."""
+    if tags.get('footway') in ('sidewalk', 'crossing'): return None  # the street beside it already says it
+    name = tags.get('name')
+    if not name and tags.get('highway') in ('motorway', 'trunk'): name = tags.get('ref')
+    if not name: return None
+    words = name.split()
+    if len(words) >= 3:  # "North Street" and "Avenue North" keep the words that are the name
+        words = [DIRECTIONS.get(w, w) if i in (0, len(words) - 1) else w for i, w in enumerate(words)]
+    return ' '.join(SUFFIXES.get(w, w) if i > 0 else w for i, w in enumerate(words))
+
+def stitch(lines):
+    """Joins lines (lists of (lon,lat)) that meet end to start, reversing where needed, so a street reads as one line long
+    enough to carry its name. Deterministic: lines are taken in the order given."""
+    ends = collections.defaultdict(list)
+    for i, ln in enumerate(lines): ends[ln[0]].append(i); ends[ln[-1]].append(i)
+    used = [False] * len(lines); out = []
+    def grow(cur):
+        while True:
+            nxt = next((j for j in ends[cur[-1]] if not used[j]), None)
+            if nxt is None: return cur
+            used[nxt] = True; ln = lines[nxt]
+            cur = cur + (ln[1:] if ln[0] == cur[-1] else ln[::-1][1:])
+            if cur[0] == cur[-1]: return cur
+    for i, ln in enumerate(lines):
+        if used[i]: continue
+        used[i] = True
+        cur = grow(list(ln))
+        if cur[0] != cur[-1]:
+            back = grow(cur[::-1])
+            if len(back) > len(cur): cur = back
+        out.append(cur)
+    return out
 
 def world(lon, lat):
     s = math.sin(math.radians(lat))
@@ -134,12 +175,22 @@ def geom_poly(polys):
     return g
 
 def tile_bytes(layers, ext):
+    """layers {name: [(geometry type, geometry, properties)]}: each layer's features in order, properties a dict of strings."""
     out = bytearray()
     for name in sorted(layers):
-        kind, geom = layers[name]
-        if not geom: continue
-        feat = field(3, 0) + varint(kind) + ld(4, b''.join(varint(v) for v in geom))
-        out += ld(3, field(15, 0) + varint(2) + ld(1, name.encode()) + ld(2, feat) + field(5, 0) + varint(ext))
+        feats = [f for f in layers[name] if f[1]]
+        if not feats: continue
+        keys = sorted({k for f in feats for k in f[2]}); vals = []; vix = {}
+        body = bytearray()
+        for kind, geom, props in feats:
+            tags = []
+            for k in sorted(props):
+                v = props[k]
+                if v not in vix: vix[v] = len(vals); vals.append(v)
+                tags += [keys.index(k), vix[v]]
+            body += ld(2, (ld(2, b''.join(varint(t) for t in tags)) if tags else b'') + field(3, 0) + varint(kind) + ld(4, b''.join(varint(v) for v in geom)))
+        out += ld(3, field(15, 0) + varint(2) + ld(1, name.encode()) + bytes(body) + b''.join(ld(3, k.encode()) for k in keys)
+                  + b''.join(ld(4, ld(1, v.encode())) for v in vals) + field(5, 0) + varint(ext))
     return bytes(out)
 
 def zxy_to_id(z, x, y):
@@ -181,7 +232,7 @@ def pmtiles(tiles, bounds):
             rootentries.append([entries[i][0], len(leaves), len(d), 0]); leaves += d
         root = dir_bytes(rootentries); leaf = bytes(leaves); leafsize *= 2
     W, S, E, N = bounds
-    vl = [{'id': k, 'fields': {}, 'minzoom': m, 'maxzoom': MAXZ} for k, m in sorted(LAYER_MINZOOM.items())]
+    vl = [{'id': k, 'fields': LAYER_FIELDS.get(k, {}), 'minzoom': m, 'maxzoom': MAXZ} for k, m in sorted(LAYER_MINZOOM.items())]
     meta = json.dumps({'attribution': '\u00a9 OpenStreetMap contributors', 'format': 'pbf', 'name': 'peoplemaps', 'vector_layers': vl},
                       separators=(',', ':'), sort_keys=True, ensure_ascii=False).encode()
     rootoff = 127; metaoff = rootoff + len(root); leafoff = metaoff + len(meta); dataoff = leafoff + len(leaf)
@@ -193,10 +244,12 @@ def pmtiles(tiles, bounds):
     data = hdr + root + meta + leaf + bytes(blob)
     return data, {'addressedTiles': len(tiles), 'tileEntries': len(entries), 'distinctTiles': len(seen), 'bytes': len(data)}
 
-def build(lines, polys, ext14=8192, tol14=1.5):
-    """lines: {layer: [(first zoom, [(lon,lat),...])]}; polys: {layer: [[ring, hole, ...]]} with closed (lon,lat) rings.
+def build(lines, polys, labels=None, ext14=8192, tol14=1.5):
+    """lines: {layer: [(first zoom, [(lon,lat),...])]}; polys: {layer: [[ring, hole, ...]]} with closed (lon,lat) rings;
+    labels: {(class, name): [[(lon,lat),...]]}, the named streets, stitched here and written to `street_label`.
     Returns the PMTiles bytes and a summary of ints."""
     wl = {k: [(m, [world(*c) for c in ln]) for m, ln in v] for k, v in sorted(lines.items())}
+    wn = {k: [[world(*c) for c in ln] for ln in stitch(v)] for k, v in sorted((labels or {}).items())}
     wp = {k: [[[world(*c) for c in r] for r in p] for p in v] for k, v in sorted(polys.items())}
     tiles = {}
     for z in range(MAXZ, MINZ - 1, -1):
@@ -213,6 +266,16 @@ def build(lines, polys, ext14=8192, tol14=1.5):
                     for ty in range(y0, y1 + 1):
                         loc = [(a - tx * ext, b - ty * ext) for a, b in pts]
                         for run in clip_line(loc, -buf, ext + buf): bucket[(tx, ty)][kind].append(run)
+        for key, ls in wn.items():
+            if z < LABEL_START[key[0]]: continue
+            for ln in ls:
+                pts = dp([(x * scale, y * scale) for x, y in ln], tol)
+                xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+                x0, x1 = int((min(xs) - buf) // ext), int((max(xs) + buf) // ext); y0, y1 = int((min(ys) - buf) // ext), int((max(ys) + buf) // ext)
+                for tx in range(x0, x1 + 1):
+                    for ty in range(y0, y1 + 1):
+                        loc = [(a - tx * ext, b - ty * ext) for a, b in pts]
+                        for run in clip_line(loc, -buf, ext + buf): bucket[(tx, ty)][('L',) + key].append(run)
         for kind, ps in wp.items():
             if z < POLY_START[kind]: continue
             minsize = 1.0 if z >= 14 else 8.0
@@ -230,14 +293,17 @@ def build(lines, polys, ext14=8192, tol14=1.5):
                             elif j == 0: break
                         if cl: bucket[(tx, ty)]['P' + kind].append(cl)
         for key in sorted(bucket):
-            layers = bucket[key]; out = {}
-            for kind, v in layers.items():
-                if kind.startswith('P'): out[kind[1:]] = (3, geom_poly(v))
-                else: out[kind] = (2, geom_line(v))
+            layers = bucket[key]; out = collections.defaultdict(list)
+            for kind in sorted(layers, key=str):
+                v = layers[kind]
+                if isinstance(kind, tuple): out['street_label'].append((2, geom_line(v), {'class': kind[1], 'name': kind[2]}))
+                elif kind.startswith('P'): out[kind[1:]].append((3, geom_poly(v), {}))
+                else: out[kind].append((2, geom_line(v), {}))
             raw = tile_bytes(out, ext)
             if raw:
                 tiles[(z, *key)] = raw
-    allpts = [c for v in lines.values() for _, ln in v for c in ln] + [c for v in polys.values() for p in v for r in p for c in r]
+    allpts = [c for v in lines.values() for _, ln in v for c in ln] + [c for v in polys.values() for p in v for r in p for c in r] \
+        + [c for v in (labels or {}).values() for ln in v for c in ln]
     lons = [c[0] for c in allpts]; lats = [c[1] for c in allpts]
     return pmtiles(tiles, (min(lons), min(lats), max(lons), max(lats)) if allpts else (0, 0, 0, 0))
 

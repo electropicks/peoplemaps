@@ -459,10 +459,11 @@ def water_box():
     return [S - WATER_MARGIN, W - WATER_MARGIN, N + WATER_MARGIN, E + WATER_MARGIN]
 
 def map_shapes(allnodes, allways, relations):
-    """What the map tiles draw from the snapshot: lines {layer: [(first zoom, coords)]} and polygons {layer: [[ring, hole, ...]]}.
-    Highways keep today's selection (a node inside BBOX); water is clipped to water_box(), parks to BBOX."""
+    """What the map tiles draw from the snapshot: lines {layer: [(first zoom, coords)]}, polygons {layer: [[ring, hole, ...]]}
+    and street names {(layer, name): [coords]}. Highways keep today's selection (a node inside BBOX); water is clipped to
+    water_box(), parks to BBOX."""
     box = {'water': water_box(), 'park': BBOX}
-    lines = collections.defaultdict(list); polygons = collections.defaultdict(list)
+    lines = collections.defaultdict(list); polygons = collections.defaultdict(list); labels = collections.defaultdict(list)
     def coords(ns): return [(allnodes[n]['lon'], allnodes[n]['lat']) for n in ns if n in allnodes]
     def kind_of(t): return 'water' if t.get('natural') == 'water' else 'park' if t.get('leisure') in {'park', 'garden', 'pitch'} else None
     for w in sorted(allways.values(), key=lambda w: w['id']):
@@ -470,7 +471,10 @@ def map_shapes(allnodes, allways, relations):
         if len(cs) < 2: continue
         if t.get('highway') and t.get('area') != 'yes' and any(inside(allnodes[n]) for n in ns if n in allnodes):
             drawn = build_tiles.map_line(t)
-            if drawn: lines[drawn[0]].append((drawn[1], cs))
+            if drawn:
+                lines[drawn[0]].append((drawn[1], cs))
+                name = build_tiles.label_name(t)
+                if name: labels[(drawn[0], name)].append(cs)
         kind = kind_of(t)
         if ns[0] == ns[-1] and kind:
             ring = clip_ring([list(c) for c in cs], box[kind])
@@ -483,18 +487,18 @@ def map_shapes(allnodes, allways, relations):
         inners = [clip_ring([list(c) for c in coords(ns)], box[kind]) for ns in groups['inner']]
         for ring in outers:
             if ring: polygons[kind].append([[tuple(c) for c in ring]] + [[tuple(c) for c in hole] for hole in inners if hole and point_in_ring(hole[0], ring)])
-    return lines, polygons
+    return lines, polygons, labels
 
 def map_tiles(elements, coast_json):
     """The PMTiles map from the snapshot elements and the coastline snapshot: (bytes, summary)."""
     allnodes = {i: e for (typ, i), e in elements.items() if typ == 'node'}
     allways = {i: e for (typ, i), e in elements.items() if typ == 'way'}
     relations = [e for (typ, i), e in elements.items() if typ == 'relation']
-    lines, polygons = map_shapes(allnodes, allways, relations)
+    lines, polygons, labels = map_shapes(allnodes, allways, relations)
     coast_nodes = {e['id']: e for e in coast_json['elements'] if e['type'] == 'node'}
     coast = [e for e in coast_json['elements'] if e['type'] == 'way']
     polygons['water'][:0] = build_tiles.coast_water(coast, coast_nodes, tuple(water_box()))
-    return build_tiles.build(lines, polygons)
+    return build_tiles.build(lines, polygons, labels)
 
 def dem_source(path, sha):
     return {'file':shown(path),'sha256':sha,'source':'USGS 3DEP 3DEPElevation ImageServer exportImage, ~5 m bilinear, public domain'}
