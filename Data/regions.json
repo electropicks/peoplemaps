@@ -1,5 +1,5 @@
 {
-  "release": "data-seattle-all-2026-12a",
+  "release": "data-seattle-all-2026-12b",
   "regions": {
     "seattle-all": {
       "bbox": [
@@ -11,15 +11,15 @@
       "files": {
         "expected/provenance.json": {
           "bytes": 4437,
-          "sha256": "83001e4f548135ca6ac3ddfe2d47a77be224e0d0e64ad2b611bedc5b6c6760e5"
+          "sha256": "a4a81fa78e11297289d8ec61e03281fda2e53e70ac47ac4d98e7ab16e1ce14f2"
         },
         "expected/seattle-graph.bin": {
           "bytes": 61711736,
           "sha256": "e0edb96e66e1fe6e0d43c0bfbb91a264db5a3b1f1cee36d0702ea45f3b8dec14"
         },
         "expected/seattle-map.pmtiles": {
-          "bytes": 3159741,
-          "sha256": "268851fc094f2f655da97b324a5025c1375de6a33cff5845657aad64d86c399e"
+          "bytes": 3949048,
+          "sha256": "e42470eb8d37dd984ca78f51902e03d7890f48d99f2541ae005c60dbc6fd7ec7"
         },
         "expected/seattle-search.sqlite.gz": {
           "bytes": 17106792,
@@ -79,7 +79,7 @@
         },
         "expected/provenance.json": {
           "bytes": 4535,
-          "sha256": "43523888621e68b1ee3055af24ef259e5ad1e9580bfc567fa456f45e329c044e"
+          "sha256": "eff063362f7ab465eb55eb230642b94cc728ca54555abce5b1c16ee3a0a58ed8"
         },
         "expected/seattle-coverage.json": {
           "bytes": 7440,
@@ -90,8 +90,8 @@
           "sha256": "75c6addf3daa6f9e68731925f611a5156fb54d064fd9796bd0e795f29c5d68bd"
         },
         "expected/seattle-map.pmtiles": {
-          "bytes": 14693096,
-          "sha256": "07b0426af2139dc8b7010a23b66e454d6846cb6beb643a6f2a1c85cc0c17eae8"
+          "bytes": 20458268,
+          "sha256": "af33914541a9dde3e1ea6ba5053cd08f0b810569f70d5cfa14dce45afbec668b"
         },
         "expected/seattle-search.sqlite.gz": {
           "bytes": 51786272,
