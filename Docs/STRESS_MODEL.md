@@ -193,6 +193,7 @@ Built from the complaints in the thread. "Arterial" means OSM
 | Right turn onto an arterial, no signal | 15 | Same | Merging into a gap, but a smaller one |
 | Left at a signal without a left-turn lane | 30 (with lane: 10, unknown: 20) | `turn:lanes` on 32% of arterial ways | Turn protection itself is not in OSM |
 | Any turn or change of road (a "decision") | 8 | Geometry and way names | "fewest decisions" |
+| A turn from one side street onto another | +12 | Both streets local (residential or unclassified) | "six tiny intersections": each corner in the grid is a near stop with nobody sure who goes. Counted with Stops in preferences. Added 4 December 2026: with Stops on Avoid and Turns on Don't mind, a logged drive to Ballard was routed up a staircase of side streets to dodge lights, 17 turns where 9 do (and 12.4 turns against 9.3 on average over 200 sampled trips with those settings). A turn onto or off an arterial is not one of these |
 | Junction with 5 or more legs | +40 | 44 in the extract | "weird five-way intersections" |
 | Stop or signal on a grade over 8% | 30 (over 12%: 60) | **Needs elevation data** | Hill starts in a manual or a weak car |
 | Highway merge (getting onto a motorway or trunk road, ramps included) | 30 | Road class | Shown to people as a "highway merge": Aurora is a trunk road, not a freeway |
@@ -350,7 +351,7 @@ offered only in a mode that has at least one of its factors.
 
 | Option | Drive | Bike | Walk |
 | --- | --- | --- | --- |
-| Stops | `signal`, `stopSign`, `allWayStop` | not offered | not offered |
+| Stops (second line: "Lights, stop signs, side-street corners") | `signal`, `stopSign`, `allWayStop`, `sideStreetTurn` | not offered | not offered |
 | Traffic lights | part of Stops | `signal` | `signalCrossing` |
 | Stop signs | part of Stops | `stopSign`, `allWayStop` | not offered |
 | Left turns across traffic | `unsignalledLeft`, `leftAtSignal` | `unsignalledLeft`, `leftAtSignal` | not offered |

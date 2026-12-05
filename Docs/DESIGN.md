@@ -544,7 +544,7 @@ behind each; don't apply one mode's rule to another):
 | Narrow streets (parked on both sides) | Rough surfaces | |
 
 Each row is a standard `Picker` in the default menu style with a system `Label`:
-symbol and title on the left (a few add a second line, as Stops does: "Lights and stop signs"), the current value on the right, and a menu of
+symbol and title on the left (a few add a second line, as Stops does: "Lights, stop signs, side-street corners"), the current value on the right, and a menu of
 **Avoid / Normal / Don't mind**. Layout at accessibility sizes is the system's.
 Changes recompute the comparison live behind the sheet.
 
@@ -559,7 +559,7 @@ The route preview's button says "Calmer means: Custom" only for the mode being r
 │        Calmer means      ✕ │
 │ [ Drive | Cycle  |  Walk ] │
 │ ✋ Stops            Avoid ⌃│
-│    Lights and stop signs   │
+│    Lights, stop signs, …   │
 │ ↰ Left turns…      Normal ⌃│
 │ …                          │
 │ Reset driving to defaults  │
