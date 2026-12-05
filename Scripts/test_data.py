@@ -154,6 +154,19 @@ class DataToolTests(unittest.TestCase):
         self.assertFalse((self.dest / 'r/b.json.gz').exists())
         self.assertEqual(list((self.dest / 'r').glob('*.part')), [])
 
+    def test_a_transfer_that_ends_early_resumes_from_where_it_stopped(self):
+        real, ranges = s3sig.request, []
+        def short(method, url, creds=None, data=None, headers=None, timeout=120):
+            ranges.append((headers or {}).get('Range'))
+            body = real(method, url, creds, data, headers, timeout).read()
+            start = int(ranges[-1][6:-1]) if ranges[-1] else 0
+            return contextlib.closing(io.BytesIO(body[start:start + 200]))   # file:// ignores Range; cut to 200 bytes
+        with env(PEOPLEMAPS_DATA_URL=self.mirror()), mock.patch.object(s3sig, 'request', short):
+            msg, _ = self.run_tool(fetch_data, 'r', manifest=self.manifest, dest=self.dest)
+        self.assertIsNone(msg)
+        self.assertEqual((self.dest / 'r/expected/a.bin').read_bytes(), self.FILES['expected/a.bin'])
+        self.assertIn('bytes=200-', ranges); self.assertIn('bytes=400-', ranges)
+
     def test_unknown_region(self):
         with env(PEOPLEMAPS_DATA_URL=self.mirror()):
             msg, _ = self.run_tool(fetch_data, 'nope', manifest=self.manifest, dest=self.dest)

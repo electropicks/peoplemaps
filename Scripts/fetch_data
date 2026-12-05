@@ -44,10 +44,15 @@ def main(names, manifest=MANIFEST, dest=DEST):
             target.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=target.parent, suffix='.part'); os.close(fd)
             try:
-                try:
-                    with s3sig.request('GET', url, creds) as r, open(tmp, 'wb') as f: shutil.copyfileobj(r, f)
-                except s3sig.DataError as e:
-                    sys.exit(f'{where}: {e}')
+                # A long transfer can end early without an error: carry on from where it stopped.
+                for _ in range(20):
+                    have = os.path.getsize(tmp)
+                    if have >= pin['bytes']: break
+                    try:
+                        with s3sig.request('GET', url, creds, timeout=300, headers={'Range': f'bytes={have}-'} if have else None) as r, \
+                                open(tmp, 'ab') as f: shutil.copyfileobj(r, f)
+                    except s3sig.DataError as e:
+                        if os.path.getsize(tmp) == have: sys.exit(f'{where}: {e}')
                 got = s3sig.sha256(tmp)
                 if got != pin['sha256']: sys.exit(f'{where}: SHA-256 {got} does not match the pin {pin["sha256"]}')
                 os.chmod(tmp, 0o644)  # mkstemp makes it 0600; the build copies it into the app
