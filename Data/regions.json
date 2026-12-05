@@ -1,5 +1,5 @@
 {
-  "release": "data-seattle-all-2026-11d",
+  "release": "data-seattle-all-2026-12a",
   "regions": {
     "seattle-all": {
       "bbox": [
@@ -10,8 +10,8 @@
       ],
       "files": {
         "expected/provenance.json": {
-          "bytes": 4430,
-          "sha256": "ccd31518298e84cff5005ab7c9d28377bd78598236f8dbb022710f07bb908ad6"
+          "bytes": 4437,
+          "sha256": "83001e4f548135ca6ac3ddfe2d47a77be224e0d0e64ad2b611bedc5b6c6760e5"
         },
         "expected/seattle-graph.bin": {
           "bytes": 61711736,
@@ -22,8 +22,8 @@
           "sha256": "268851fc094f2f655da97b324a5025c1375de6a33cff5845657aad64d86c399e"
         },
         "expected/seattle-search.sqlite.gz": {
-          "bytes": 16407571,
-          "sha256": "e41f37cbc3292d1897796b6412a3e05d79aee050ef0be736514692052be8750d"
+          "bytes": 17106792,
+          "sha256": "b029dc424296510b2a49d1ba616a56a1fa502e3f7525fde2f05761f087981b57"
         },
         "seattle-coast.json.gz": {
           "bytes": 213646,
@@ -46,8 +46,8 @@
           "sha256": "fd90c3715d9921b600356b9b1bd1d6ea3053006da06568191f8c29d8085b2b07"
         },
         "seattle-search.json.gz": {
-          "bytes": 5540324,
-          "sha256": "60dad06e2b64c5b9d1bab6a7eb08cd9e36808c1dbcf99167bdc9f33db80660e2"
+          "bytes": 5604651,
+          "sha256": "cac432edf0e9c6dfad926ca110264494e80881497c8e41fd55d65c1b33f7f641"
         }
       },
       "outputs": [
@@ -78,8 +78,8 @@
           "sha256": "ae882a073433a9931035a032dfccb78c511daa4d59f5ef894821f1a787d7f414"
         },
         "expected/provenance.json": {
-          "bytes": 4533,
-          "sha256": "cea66b5ec116ba4d08205a4cea17a8585b1a0d864ace8e74e4c3f46bbe61c580"
+          "bytes": 4535,
+          "sha256": "43523888621e68b1ee3055af24ef259e5ad1e9580bfc567fa456f45e329c044e"
         },
         "expected/seattle-coverage.json": {
           "bytes": 7440,
@@ -94,8 +94,8 @@
           "sha256": "07b0426af2139dc8b7010a23b66e454d6846cb6beb643a6f2a1c85cc0c17eae8"
         },
         "expected/seattle-search.sqlite.gz": {
-          "bytes": 49908391,
-          "sha256": "6ce0f5aac9c7a077ff38195b2fdcd6fb5b6c24d6c9fac5d4199d512e75fb654e"
+          "bytes": 51786272,
+          "sha256": "c8f38fd09a0a053312bb69c0dae8ad6ef8d6222df330c5c4235033252c9ceb6b"
         },
         "seattle-coast.json.gz": {
           "bytes": 762116,
@@ -118,8 +118,8 @@
           "sha256": "e2ffad0b60be96e97607badb8707e495804112171d568129bc60c37c5ac73676"
         },
         "seattle-search.json.gz": {
-          "bytes": 22156310,
-          "sha256": "7605363f81fb470774bb84139baee016518a6549f1af896d222612fd8838a7e0"
+          "bytes": 22533001,
+          "sha256": "af667c69dbc1e7e7445a501b07d3d84aa3d67f28919a9fdfbe3d8025e7f26c12"
         }
       }
     }

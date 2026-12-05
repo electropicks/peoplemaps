@@ -340,8 +340,8 @@ final class RegionStoreTests: XCTestCase {
         XCTAssertEqual(county.downloads.count, 5)
         XCTAssertTrue(county.downloads.allSatisfy { $0.path.hasPrefix("expected/") }, "inputs are never downloaded")
         XCTAssertEqual(county.downloadBytes, county.downloads.reduce(0) { $0 + $1.file.bytes })
-        XCTAssertTrue((230_000_000...235_000_000).contains(county.downloadBytes), "about 232 MB, not the stale 111 MB")
-        // 232 MB sent; the search index inflates about 3.3 times.
+        XCTAssertTrue((230_000_000...235_000_000).contains(county.downloadBytes), "about 234 MB, not the stale 111 MB")
+        // 234 MB sent; the search index inflates about 3.3 times.
         XCTAssertTrue((340_000_000...360_000_000).contains(county.installedBytesEstimate), "\(county.installedBytesEstimate)")
     }
 

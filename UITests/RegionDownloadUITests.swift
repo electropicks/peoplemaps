@@ -39,11 +39,11 @@ final class RegionDownloadUITests: PeoplemapsUITestCase {
     @MainActor func testTheOfferShowsTheManifestsDownloadSizeAndSpace() {
         let app = launchHome()
         openMapArea(app)
-        // Data/regions.json: the five king-county outputs add up to 232,312,020 bytes, shown in whole megabytes from 100 MB up.
+        // Data/regions.json: the five king-county outputs add up to 234,189,903 bytes, shown in whole megabytes from 100 MB up.
         let download = app.buttons["region-download"]
         XCTAssertTrue(download.isHittable, app.debugDescription)
         XCTAssertTrue(rowText(download).contains("Download King County"), rowText(download))
-        XCTAssertTrue(rowText(download).contains("232 MB"), rowText(download))
+        XCTAssertTrue(rowText(download).contains("234 MB"), rowText(download))
         let footer = app.staticTexts["region-footer"].label
         XCTAssertTrue(footer.hasPrefix("The whole county and 3 miles beyond, about 350 MB on your phone."), footer)
         let current = rowText(app.descendants(matching: .any)["region-current"])
