@@ -237,9 +237,13 @@ public struct RouteRequest: Hashable, Sendable {
     public let extraMinutes: Int
     /// What this person minds more or less; only the calmer search reads it.
     public let preferences: RoutePreferences
-    public init(origin: Place, destination: Place, mode: TravelMode, extraMinutes: Int, preferences: RoutePreferences? = nil) {
+    /// Which way the person is already travelling at the origin, in degrees from north: a reroute on the move. The route then
+    /// carries on along the street being driven or ridden rather than starting from the nearest node, which may be behind.
+    /// Nil for a route from a standstill, and ignored for walking.
+    public let heading: Double?
+    public init(origin: Place, destination: Place, mode: TravelMode, extraMinutes: Int, preferences: RoutePreferences? = nil, heading: Double? = nil) {
         self.origin = origin; self.destination = destination; self.mode = mode; self.extraMinutes = extraMinutes
-        self.preferences = preferences ?? .default(for: mode)
+        self.preferences = preferences ?? .default(for: mode); self.heading = heading
     }
 }
 

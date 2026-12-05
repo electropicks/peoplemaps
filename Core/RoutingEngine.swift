@@ -328,6 +328,13 @@ public final class NativeRouter: RouteComputing, Sendable {
         let ends = try snapCandidates(request.destination, mode: request.mode, departing: false, limit: snapLimit)
         let pairs = starts.indices.flatMap { i in ends.indices.map { (i, $0) } }.sorted { ($0.0 + $0.1, $0.0) < ($1.0 + $1.1, $1.0) }
         guard starts[0].node != ends[0].node else { throw RoutingError.samePlace }
+        // On the move: carry on along the street being travelled. If nothing leads on from it, route from the nearest node as usual.
+        if let heading = request.heading, request.mode != .walk, let lead = leadEdge(at: request.origin.coordinate, heading: heading, mode: request.mode) {
+            for end in ends where end.node != Int(edgeTo[lead.edge]) {
+                do { return try compute(request, start: (Int(edgeTo[lead.edge]), lead.distance), end: end, lead: lead.edge, cancel: cancel) }
+                catch RoutingError.noConnection { try cancel.check() }
+            }
+        }
         for (i, j) in pairs where starts[i].node != ends[j].node {
             do { return try compute(request, start: starts[i], end: ends[j], cancel: cancel) }
             catch RoutingError.noConnection { try cancel.check() }
@@ -335,7 +342,26 @@ public final class NativeRouter: RouteComputing, Sendable {
         throw RoutingError.noConnection
     }
 
-    private func compute(_ request: RouteRequest, start: (node: Int, distance: Double), end: (node: Int, distance: Double), cancel: CancelFlag) throws -> RouteComparison {
+    /// The edge the person is travelling along: the nearest one within 30 m that runs within 45 degrees of `heading` and leads into
+    /// the mode's connected network.
+    func leadEdge(at point: Coordinate, heading: Double, mode: TravelMode) -> (edge: Int, distance: Double)? {
+        guard let connected = connectedNodes[mode] else { return nil }
+        var best: (edge: Int, distance: Double)?
+        grid.forEachNode(within: 400, of: point) { n in
+            let away = point.distance(to: nodePoints[n])
+            guard away <= 400 else { return }
+            for k in outgoing.row(n) {
+                let id = Int(k)
+                guard modeBits[id] & mode.bit != 0, connected[Int(edgeTo[id])], graph.edges[id].meters + 30 >= away,
+                      let near = RouteLine.nearest(graph.edges[id].coordinates, to: point), near.meters <= 30,
+                      RerouteGate.angle(near.bearing, heading) <= 45 else { continue }
+                if best == nil || (near.meters, id) < (best!.distance, best!.edge) { best = (id, near.meters) }
+            }
+        }
+        return best
+    }
+
+    private func compute(_ request: RouteRequest, start: (node: Int, distance: Double), end: (node: Int, distance: Double), lead: Int? = nil, cancel: CancelFlag) throws -> RouteComparison {
         let stress = exposure(mode: request.mode, scale: nil)
         let transitions = TransitionCache()
         let scale = FactorScale(request.preferences, mode: request.mode)
@@ -347,7 +373,7 @@ public final class NativeRouter: RouteComputing, Sendable {
         parallelFor(found.count, limit: limits.concurrentSearches) { i in
             found.set(i, Result {
                 try shortest(from: start.node, to: end.node, mode: request.mode, weight: i == 0 ? 0 : weights[i - 1], stress: i == 0 ? stress : scaled,
-                             scale: i == 0 ? nil : scale, transitions: transitions, cancel: cancel)
+                             scale: i == 0 ? nil : scale, transitions: transitions, lead: lead, cancel: cancel)
             })
         }
         let routes = try found.routes()
@@ -365,21 +391,21 @@ public final class NativeRouter: RouteComputing, Sendable {
                 let retries = scale != nil && !withinLimit ? [Self.weights[0] / 2] : [Self.weights[1], Self.weights[0]]
                 for retry in retries where Self.selectCalmer(candidates: candidates, fastest: fastest, extraMinutes: request.extraMinutes, stress: weighed) == nil {
                     try cancel.check()
-                    add(try shortest(from: start.node, to: end.node, mode: request.mode, weight: retry, stress: scaled, scale: scale, transitions: transitions, cancel: cancel))
+                    add(try shortest(from: start.node, to: end.node, mode: request.mode, weight: retry, stress: scaled, scale: scale, transitions: transitions, lead: lead, cancel: cancel))
                 }
             } else {
                 // Avoid can make even the lightest weight detour past the budget; then look closer to the fastest route.
                 while scale != nil, weight > Self.weights[0] / 4, !withinLimit {
                     weight = min(weight, Self.weights[0]) / 2
                     try cancel.check()
-                    add(try shortest(from: start.node, to: end.node, mode: request.mode, weight: weight, stress: scaled, scale: scale, transitions: transitions, cancel: cancel))
+                    add(try shortest(from: start.node, to: end.node, mode: request.mode, weight: weight, stress: scaled, scale: scale, transitions: transitions, lead: lead, cancel: cancel))
                 }
             }
         }
         let calmer = Self.selectCalmer(candidates: candidates, fastest: fastest, extraMinutes: request.extraMinutes, stress: weighed)
         return RouteComparison(request: request, fastest: fastest, calmer: calmer, candidateCount: candidates.count,
                                originSnapMeters: start.distance, destinationSnapMeters: end.distance,
-                               snappedOrigin: graph.nodes[start.node].coordinate, snappedDestination: graph.nodes[end.node].coordinate,
+                               snappedOrigin: fastest.coordinates.first ?? graph.nodes[start.node].coordinate, snappedDestination: graph.nodes[end.node].coordinate,
                                noCalmer: Self.noCalmerFinding(candidates: candidates, fastest: fastest, extraMinutes: request.extraMinutes, stress: weighed, bounded: bounded))
     }
 
@@ -524,17 +550,19 @@ public final class NativeRouter: RouteComputing, Sendable {
     /// by visiting a node first. Minimizes seconds + weight × stress; weight 0 is the fastest route.
     /// Straight-line distance at top speed never overestimates, and stress is never negative, so results are exact.
     /// `stress` is the per-edge exposure for this request and `scale` its preference multipliers for junction costs.
+    /// With `lead`, the path begins with that edge (which must end at `start`), so the turn out of it obeys restrictions and is
+    /// never a U-turn.
     private func shortest(from start: Int, to destination: Int, mode: TravelMode, weight: Double, stress: Exposure, scale: FactorScale?,
-                          transitions: TransitionCache, cancel: CancelFlag) throws -> Route {
+                          transitions: TransitionCache, lead: Int? = nil, cancel: CancelFlag) throws -> Route {
         let ids = try graph.edges.withUnsafeBufferPointer {
-            try search($0, from: start, to: destination, mode: mode, weight: weight, stress: stress, scale: scale, transitions: transitions, cancel: cancel)
+            try search($0, from: start, to: destination, mode: mode, weight: weight, stress: stress, scale: scale, transitions: transitions, lead: lead, cancel: cancel)
         }
         return route(ids: ids, mode: mode)
     }
 
     /// The edge ids of the best path; `edges` is `graph.edges`, borrowed so the loop never copies an edge.
     private func search(_ edges: UnsafeBufferPointer<GraphEdge>, from start: Int, to destination: Int, mode: TravelMode, weight: Double,
-                        stress: Exposure, scale: FactorScale?, transitions: TransitionCache, cancel: CancelFlag) throws -> [Int] {
+                        stress: Exposure, scale: FactorScale?, transitions: TransitionCache, lead: Int? = nil, cancel: CancelFlag) throws -> [Int] {
         let source = edges.count, bit = mode.bit
         let seconds = edgeSeconds[mode]!
         let target = nodePoints[destination], speed = Self.topSpeed(mode)
@@ -543,7 +571,11 @@ public final class NativeRouter: RouteComputing, Sendable {
         let reached = state.begin(), closed = reached + 1
         let stamp = state.stamp, costs = state.cost, parents = state.parent
         stamp[source] = reached; costs[source] = 0; parents[source] = -1
-        var heap = MinHeap(); heap.push(.init(cost: remaining(start), state: source))
+        var heap = MinHeap()
+        if let lead {
+            stamp[lead] = reached; costs[lead] = 0; parents[lead] = Int32(source)
+            heap.push(.init(cost: remaining(start), state: lead))
+        } else { heap.push(.init(cost: remaining(start), state: source)) }
         var visits = 0, none = NoRecord(), scaled = ScaledRecord(scale: scale ?? .identity)
         let multipliers = (scale ?? .identity).bySlot + [1]
         while let item = heap.pop() {
