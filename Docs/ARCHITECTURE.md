@@ -168,7 +168,7 @@ Add or update a region file:
 
 The app ships `Data/regions.json` (through `Scripts/generate_project.py`, so the project is regenerated, not hand-edited) and offers
 King County from Settings, under Map. Only a region's outputs (`expected/<output>`, five for king-county) are downloaded, never
-its inputs; the size on the offer card is the sum of their `bytes` in the manifest (234.2 MB for release `data-seattle-all-2026-12a`, shown on the row as whole megabytes, "234 MB").
+its inputs; the size on the offer card is the sum of their `bytes` in the manifest (240.0 MB for release `data-seattle-all-2026-12b`, shown on the row as whole megabytes, "240 MB").
 The space it takes on the phone is an estimate, "about 350 MB": the search index arrives gzipped and is inflated, and its ratio
 (3.3) is measured on the bundled Seattle index, not on the county files. Nothing on a phone has measured it yet.
 
@@ -215,7 +215,7 @@ is relation 1153346 (King County) plus 4,828 m (3 miles), one ring.
 
 ### seattle-all
 
-All of Seattle (47.49, -122.44, 47.74, -122.24), release `data-seattle-all-2026-12a`. The app bundle ships it when it is
+All of Seattle (47.49, -122.44, 47.74, -122.24), release `data-seattle-all-2026-12b`. The app bundle ships it when it is
 fetched and the fixture otherwise: a "Bundle fetched region" build phase (from `Scripts/generate_project.py`) copies
 `Data/region/seattle-all/expected/{seattle-graph.bin,seattle-map.pmtiles,seattle-search.sqlite.gz}` into the app,
 and `Bundle.dataFile` in Core prefers the app bundle's copy over the package's fixture. `swift test` and CI never see it.
