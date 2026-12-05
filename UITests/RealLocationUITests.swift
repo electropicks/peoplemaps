@@ -61,8 +61,8 @@ final class RealLocationUITests: PeoplemapsUITestCase {
         let side = (course + 90) * .pi / 180
         let off = CLLocationCoordinate2D(latitude: last.latitude + cos(side) * 150 / 111_000,
                                          longitude: last.longitude + sin(side) * 150 / 75_500)
-        // Keep the fixes coming until the route is replaced: a reroute needs a run of off-route fixes, and at
-        // least ten seconds since the route was installed.
+        // Keep the fixes coming until the route is replaced: a reroute needs two off-route fixes, and at
+        // least five seconds since the route was installed.
         var sawRerouting = false
         let deadline = Date().addingTimeInterval(25)
         var jitter = 0.0

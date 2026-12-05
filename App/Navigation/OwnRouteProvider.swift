@@ -24,16 +24,27 @@ final class OwnRouteProvider: CustomRouteProvider, @unchecked Sendable {
     }
 
     func getRoutes(userLocation: UserLocation, waypoints: [Waypoint]) async throws -> [FerrostarCoreFFI.Route] {
+        let adapted = try await adapted(from: userLocation)
+        onRoute(adapted)
+        return [adapted.route]
+    }
+
+    /// Slowest speed at which a fix's course says which way the street is being travelled.
+    static let headingSpeed = 3.0
+
+    /// A route from a fix to the destination. A fix on the move carries its course, so the route continues the way the person is going.
+    func adapted(from userLocation: UserLocation) async throws -> AdaptedRoute {
         let here = Place(id: "current-location", name: "Current location", lat: userLocation.coordinates.lat, lon: userLocation.coordinates.lng, category: "gps")
-        // Throws `RoutingError.noConnection` when no street is within 400 m, so Ferrostar keeps the old route.
-        let comparison = try await router.compare(RouteRequest(origin: here, destination: destination, mode: mode, extraMinutes: extraMinutes, preferences: preferences))
+        let heading = (userLocation.speed?.value ?? 0) >= Self.headingSpeed ? userLocation.courseOverGround.map { Double($0.degrees) } : nil
+        // Throws `RoutingError.noConnection` when no street is within 400 m, so the old route stays.
+        let comparison = try await router.compare(RouteRequest(origin: here, destination: destination, mode: mode, extraMinutes: extraMinutes, preferences: preferences, heading: heading))
         let chosen = (preferCalmer ? comparison.calmer : nil) ?? comparison.fastest
         var adapted = try FerrostarAdapter.convert(chosen.navigationPlan(mode: mode), destination: destination)
+        adapted.startGap = comparison.originSnapMeters
         if recordRoutes {
             let calm = CalmScore(stress: chosen.metrics.stress, tripSeconds: comparison.fastest.metrics.seconds, mode: mode)
             adapted.record = DriveLog.RouteRecord(label: chosen.id == comparison.calmer?.id ? "calmer" : "fastest", route: chosen, plan: adapted.plan, calm: calm)
         }
-        onRoute(adapted)
-        return [adapted.route]
+        return adapted
     }
 }

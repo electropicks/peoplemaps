@@ -9,9 +9,9 @@ import PeoplemapsCore
 @preconcurrency import FerrostarCoreFFI
 
 /// Owns Ferrostar's engine for one guided trip and publishes what the guidance screen shows.
-/// Thresholds follow `Docs/NAVIGATION.md`: the engine flags a fix off-route at 50 m driving and 30 m cycling or
-/// walking, and `RerouteGate` decides which of those fixes start a reroute; steps advance by distance to the end
-/// of the step, arrival within 20 m.
+/// Thresholds follow `Docs/NAVIGATION.md`: `RerouteGate` reads every raw fix and says when to reroute, and the
+/// controller works the new route out itself (the engine's own off-route check is off); steps advance by distance
+/// to the end of the step, arrival within 20 m.
 @MainActor @Observable
 final class NavigationController {
     private(set) var isActive = false
@@ -94,6 +94,12 @@ final class NavigationController {
     /// Routes handed to Ferrostar, by token, so a reroute's plan can be found when the engine switches to it.
     @ObservationIgnored private var known: [UUID: AdaptedRoute] = [:]
     @ObservationIgnored private var gate = RerouteGate(mode: .drive)
+    @ObservationIgnored private var provider: OwnRouteProvider?
+    @ObservationIgnored private var rerouteTask: Task<Void, Never>?
+    /// The time of the last fix the gate was shown, so a state published twice for one fix counts once.
+    @ObservationIgnored private var judged: Date?
+    /// How long a reroute may run before the screen says so: most land sooner, and a card that flashes reads as a fault.
+    private static let reroutingNoticeDelay = 0.6
 
     /// Last instruction the engine asked to be spoken, recorded even when muted. Read by the UI-test probe only.
     private(set) var lastSpoken = ""
@@ -160,6 +166,7 @@ final class NavigationController {
                                         recordRoutes: DriveLogger.enabled) { [weak self] adapted in
             Task { @MainActor in self?.remember(adapted) }
         }
+        self.provider = provider
         let location: LocationProviding
         #if DEBUG
         if Self.simulating {
@@ -186,7 +193,6 @@ final class NavigationController {
         let core = FerrostarCore(customRouteProvider: provider, locationProvider: location,
                                  navigationControllerConfig: Self.config(for: request.mode),
                                  spokenInstructionObserver: observer)
-        core.delegate = self
         self.core = core
         gate = RerouteGate(mode: request.mode)
         mode = request.mode; calmerRoute = usingCalmer; destination = request.destination
@@ -203,7 +209,9 @@ final class NavigationController {
         subscription = core.$state.receive(on: DispatchQueue.main).sink { [weak self] state in
             MainActor.assumeIsolated { self?.apply(state) }
         }
-        install(adapted)
+        var first = adapted
+        if request.origin.id == "current-location" { first.startGap = comparison.originSnapMeters }
+        install(first)
         do { try core.startNavigation(route: adapted.route) } catch { DriveLogger.event("start_failed"); stop() }
     }
 
@@ -280,6 +288,7 @@ final class NavigationController {
         if isActive { AppEvents.shared.log(.navigation, "guidance stopped", state: hasArrived ? "arrived" : "ended early") }
         if !hasArrived { finishTrip(.endedEarly) }
         subscription = nil
+        rerouteTask?.cancel(); rerouteTask = nil; provider = nil; judged = nil
         core?.stopNavigation()
         location?.stopUpdating()
         observer?.stopAndClearQueue()
@@ -293,13 +302,12 @@ final class NavigationController {
     }
 
     static func config(for mode: TravelMode) -> SwiftNavigationControllerConfig {
-        let offRoute = mode == .drive ? 50.0 : 30.0
         let advance: UInt16 = mode == .drive ? 20 : mode == .bike ? 12 : 8
         return SwiftNavigationControllerConfig(
             waypointAdvance: .waypointWithinRange(20),
             stepAdvanceCondition: stepAdvanceDistanceToEndOfStep(distance: advance, minimumHorizontalAccuracy: 32),
             arrivalStepAdvanceCondition: stepAdvanceDistanceToEndOfStep(distance: 20, minimumHorizontalAccuracy: 32),
-            routeDeviationTracking: .staticThreshold(minimumHorizontalAccuracy: 25, maxAcceptableDeviation: offRoute),
+            routeDeviationTracking: .none,
             snappedLocationCourseFiltering: .snapToRoute)
     }
 
@@ -320,7 +328,7 @@ final class NavigationController {
         }
         loggedStep = -1
         active = adapted
-        gate.routeInstalled(at: Date())
+        gate.routeInstalled(at: Date(), startGap: adapted.startGap)
         hasReachedRoute = false
         routeGeometry = adapted.route.geometry.map { Coordinate(lat: $0.lat, lon: $0.lng) }
         routeMeters = RouteLine.length(routeGeometry)
@@ -334,8 +342,10 @@ final class NavigationController {
         if let route = core?.route, let token = token(of: route), token != active.flatMap({ self.token(of: $0.route) }), let adapted = known[token] {
             install(adapted)
         }
-        isRerouting = state.isCalculatingNewRoute
-        if let location = state.preferredUserLocation {
+        // The engine snaps every fix onto the route. Clearly off it, the map shows the fix itself, and the gate may start a reroute.
+        var location = state.preferredUserLocation
+        if case let .navigating(_, raw, _, _, _, _, _, _, _, _, _) = state.tripState, judge(raw) { location = raw }
+        if let location {
             coordinate = Coordinate(lat: location.coordinates.lat, lon: location.coordinates.lng)
             course = location.courseOverGround.map { Double($0.degrees) }
             speed = location.speed?.value
@@ -350,14 +360,8 @@ final class NavigationController {
             if let plan = active?.plan { stepIndex = plan.steps.count - 1; currentStep = plan.steps.last; thenStep = nil }
         case .idle:
             break
-        case let .navigating(_, raw, _, remaining, _, progress, _, _, _, spoken, _):
+        case let .navigating(_, _, _, remaining, _, progress, _, _, _, spoken, _):
             guard let plan = active?.plan else { return }
-            // The gate gets the raw fix (`userLocation`), not `preferredUserLocation`: on `.noDeviation` that one is snapped onto
-            // the step line, so its distance to the route is about zero. Not the engine's `.noDeviation` either: it also means
-            // "fix too poor to judge", which says nothing about the route.
-            rawCoordinate = Coordinate(lat: raw.coordinates.lat, lon: raw.coordinates.lng)
-            DriveLogger.fix(raw)
-            gate.observe(distanceToRoute: rawCoordinate!.distance(toPolyline: routeGeometry), accuracy: raw.horizontalAccuracy)
             hasReachedRoute = gate.hasReachedRoute
             if let spoken, !spoken.text.isEmpty {
                 let text = SpokenText.normalize(spoken.text)
@@ -385,31 +389,41 @@ final class NavigationController {
     }
 }
 
-/// The engine asks before every reroute; `RerouteGate` answers. Without a delegate it would reroute on the first
-/// off-route fix, then every 5 s and 50 m, which turns a snapped start or one wide fix into a run of reroutes.
-extension NavigationController: @preconcurrency FerrostarCoreDelegate {
-    func core(_ core: FerrostarCore, didStartWith route: FerrostarCoreFFI.Route) {}
-
-    func core(_ core: FerrostarCore, correctiveActionForDeviation deviation: DeviationKind, remainingWaypoints waypoints: [Waypoint]) -> CorrectiveAction {
-        guard case let .navigating(_, location, _, _, _, _, _, _, _, _, _) = core.state?.tripState else { return .doNothing }
-        let meters: Double = switch deviation {
-        case let .completelyOffRoute(deviationFromRouteLine): deviationFromRouteLine
-        case let .offStepOnRoute(deviationFromStepLine): deviationFromStepLine
-        }
-        let fix = RerouteGate.Fix(coordinate: Coordinate(lat: location.coordinates.lat, lon: location.coordinates.lng), metersOffRoute: meters,
-                                  accuracy: location.horizontalAccuracy, speed: location.speed?.value, time: Date())
-        let reroute = gate.shouldReroute(fix)
-        DriveLogger.event("off_route", ["meters": .num(meters), "accuracy": .num(fix.accuracy), "reroute": .bool(reroute)])
-        guard reroute else { return .doNothing }
-        tripDraft?.departures.append(fix.coordinate)
-        return .getNewRoutes(waypoints: waypoints)
+extension NavigationController {
+    /// Shows one raw fix to the reroute gate, once, and starts a reroute when it says so. True when the fix is clearly off the route.
+    /// The route is measured only around where the trip has got to, so a later stretch that passes nearby does not hide a wrong turn.
+    private func judge(_ raw: UserLocation) -> Bool {
+        let point = Coordinate(lat: raw.coordinates.lat, lon: raw.coordinates.lng)
+        let near = RouteLine.nearest(routeGeometry, to: point, fromMeters: travelledMeters - 50, toMeters: travelledMeters + 500)
+        let fix = RerouteGate.Fix(coordinate: point, metersOffRoute: near?.meters ?? .infinity, routeBearing: near?.bearing,
+                                  accuracy: raw.horizontalAccuracy, speed: raw.speed?.value, course: raw.courseOverGround.map { Double($0.degrees) }, time: Date())
+        let off = gate.isOff(fix)
+        guard raw.timestamp != judged else { return off }
+        judged = raw.timestamp
+        rawCoordinate = point
+        DriveLogger.fix(raw)
+        let reroute = gate.shouldReroute(fix) && rerouteTask == nil && !hasArrived
+        if off || reroute { DriveLogger.event("off_route", ["meters": .num(fix.metersOffRoute), "accuracy": .num(fix.accuracy), "reroute": .bool(reroute)]) }
+        if reroute { self.reroute(from: raw, at: point) }
+        return off
     }
 
-    /// The reroute's route is installed the way the engine would without a delegate; `apply` then follows it to its plan.
-    func core(_ core: FerrostarCore, loadedAlternateRoutes routes: [FerrostarCoreFFI.Route]) {
-        guard let route = routes.first else { return }
-        try? core.startNavigation(route: route)
-        // `apply` installs the route once the new state arrives; the gate must not judge the new session's first fix by the old route.
-        gate.routeInstalled(at: Date())
+    /// Works out a route from the fix and hands it to the engine. A failure (no street within reach) keeps the old route and
+    /// lets the gate ask again after its interval.
+    private func reroute(from raw: UserLocation, at point: Coordinate) {
+        guard let core, let provider else { return }
+        tripDraft?.departures.append(point)
+        let notice = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.reroutingNoticeDelay))
+            if !Task.isCancelled { self?.isRerouting = true }
+        }
+        rerouteTask = Task { [weak self] in
+            let adapted = try? await provider.adapted(from: raw)
+            notice.cancel()
+            guard let self, self.core === core, !Task.isCancelled else { return }
+            self.rerouteTask = nil; self.isRerouting = false
+            guard let adapted, (try? core.startNavigation(route: adapted.route)) != nil else { self.gate.rerouteFailed(at: Date()); return }
+            self.install(adapted)
+        }
     }
 }
