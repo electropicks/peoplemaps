@@ -26,7 +26,7 @@ GRAPH_WEIGHT = {'park': 90, 'museum': 100, 'attraction': 100, 'viewpoint': 100, 
 
 # Landmarks and parks over shops; addresses last. Higher is better.
 LANDMARK = {'attraction', 'museum', 'viewpoint', 'gallery', 'zoo', 'aquarium', 'memorial', 'monument', 'castle', 'ship'}
-NATURE = {'park', 'garden', 'nature_reserve', 'beach', 'peak', 'wood', 'water', 'dog_park', 'playground'}
+NATURE = {'park', 'garden', 'nature_reserve', 'beach', 'peak', 'wood', 'water', 'dog_park', 'playground', 'bay'}
 CIVIC = {'library', 'station', 'halt', 'university', 'college', 'school', 'hospital', 'community_centre', 'theatre',
          'cinema', 'marina', 'sports_centre', 'stadium', 'place_of_worship', 'townhall', 'arts_centre', 'swimming_pool',
          'ferry_terminal', 'post_office', 'police', 'fire_station', 'events_venue'}
@@ -95,11 +95,34 @@ OVERTURE_ROOT = {
     'education': 50, 'cultural_and_historic': 50, 'geographic_entities': 50, 'lifestyle_services': 45,
     'health_care': 40, 'community_and_government': 40, 'travel_and_transportation': 40,
 }
+# services_and_business: storefronts people walk into and offices they visit, by the second level of the hierarchy or
+# the primary. Not trades that come to you (home_service), individual agents, consultancies or business-to-business listings.
+OVERTURE_SERVICES = {'rental_service': 40, 'shipping_or_delivery_service': 40, 'printing_service': 40, 'laundry_service': 40,
+                     'family_service': 40, 'storage_facility': 40, 'housing_or_property_service': 40,
+                     'legal_service': 30, 'financial_service': 30, 'corporate_or_business_office': 30}
+OVERTURE_SERVICE_PRIMARY = {'coworking_space': 40, 'shared_office_space': 40, 'mobile_phone_repair': 40, 'bike_repair_maintenance': 40,
+                            'it_service_and_computer_repair': 40, 'key_and_locksmith': 40, 'employment_agency': 30,
+                            'property_management': 30, 'courier_and_delivery_service': None}
 OVERTURE_DROP = {'food_delivery_service', 'pizza_delivery_service', 'garbage_collection_service', 'electric_utility_provider',
                  'water_utility_provider', 'public_utility', 'labor_union', 'political_organization', 'political_party_office',
                  'psychic_advising', 'spiritual_advising', 'astrological_advising', 'jail_or_prison', 'military_base',
                  'public_restroom', 'towing_service', 'hiking_trail', 'mountain_bike_trail', 'river', 'canyon', 'island'}
-CATEGORY_KEYS = ['tourism', 'historic', 'leisure', 'natural', 'railway', 'amenity', 'shop', 'office', 'craft', 'building']
+# Keys whose listed values only are searchable, as (category, weight); any other value falls through to the next key.
+# Neighbourhoods rank between parks and civic places, so "Fremont" finds the neighbourhood before a bank branch named after it.
+LISTED = {
+    'place': {'neighbourhood': ('neighbourhood', 85), 'suburb': ('neighbourhood', 85), 'quarter': ('neighbourhood', 85),
+              'hamlet': ('neighbourhood', 85), 'locality': ('locality', 60), 'square': ('public_plaza', 70),
+              'island': ('island', 90), 'islet': ('island', 90)},
+    'man_made': {'bridge': ('bridge', 70), 'pier': ('pier', 50), 'lighthouse': ('lighthouse', 100)},
+    'aeroway': {'aerodrome': ('airport', 70), 'terminal': ('airport', 70)},
+    'public_transport': {'station': ('station', 70)},
+    'landuse': {'retail': ('mall', 60), 'recreation_ground': ('park', 90), 'allotments': ('garden', 90)},
+    'waterway': {'canal': ('water', 90)},
+}
+TRAIL_WAYS = {'path', 'cycleway', 'footway', 'bridleway'}  # with "Trail" in the name: the Burke-Gilman, not a campus lane
+TRAIL_DEDUPE_METERS = 800  # a trail is many ways: keep one entry every 800 m or so, and the nearest one ranks first
+CATEGORY_KEYS = ['tourism', 'historic', 'leisure', 'natural', 'railway', 'amenity', 'shop', 'place', 'man_made', 'aeroway',
+                 'public_transport', 'landuse', 'waterway', 'highway', 'healthcare', 'club', 'office', 'craft', 'building']
 
 
 def fold(text):
@@ -120,6 +143,20 @@ def category_of(tags):
         value = tags.get(key)
         if not value or value == 'no':
             continue
+        if key == 'railway' and value not in ('station', 'halt'):  # an old railbed under a trail is the trail
+            continue
+        if key in LISTED:
+            if value in LISTED[key]:
+                return LISTED[key][value]
+            continue
+        if key == 'highway':
+            if value in TRAIL_WAYS and 'trail' in tags.get('name', '').casefold():
+                return ('trail', 90)
+            continue
+        if key == 'healthcare':
+            return ('health_care', 40)
+        if key == 'club':
+            return ('social_club', 40)
         if key == 'historic':
             value = value if value in LANDMARK else 'historic'
         if key == 'building':
@@ -151,6 +188,9 @@ def overture_category(taxonomy):
         if name in OVERTURE_TAXONOMY:
             weight, category = OVERTURE_TAXONOMY[name]
             return (category or primary, weight)
+    if hierarchy[:1] == ['services_and_business']:
+        weight = OVERTURE_SERVICE_PRIMARY[primary] if primary in OVERTURE_SERVICE_PRIMARY else OVERTURE_SERVICES.get(hierarchy[1] if len(hierarchy) > 1 else None)
+        return (primary, weight) if weight else None
     weight = OVERTURE_ROOT.get(hierarchy[0] if hierarchy else None)
     return (primary, weight) if weight else None
 
@@ -253,10 +293,12 @@ def entries_from(elements, graph_places, inside, overture=(), stats=None):
         k, gx, gy = key(x), int(x['lon']/cell), int(x['lat']/cell)
         # Overture puts a park or campus at a point that can be far from OSM's centre of the same area.
         big = x['osm'].startswith('overture/') and x['weight'] >= AREA_WEIGHT
-        reach = range(-3, 4) if big else range(-1, 2)
+        trail = x['category'] == 'trail'
+        reach = range(-11, 12) if trail else range(-3, 4) if big else range(-1, 2)
         near = (y for dx in reach for dy in reach for y in grid[(gx+dx, gy+dy)])
-        match = next((y for y in near if key(y) == k and meters((x['lat'], x['lon']), (y['lat'], y['lon']))
-                      <= (AREA_DEDUPE_METERS if big and y['weight'] >= AREA_WEIGHT else DEDUPE_METERS)), None)
+        radius = lambda y: TRAIL_DEDUPE_METERS if trail and y['category'] == 'trail' else \
+            AREA_DEDUPE_METERS if big and y['weight'] >= AREA_WEIGHT else DEDUPE_METERS
+        match = next((y for y in near if key(y) == k and meters((x['lat'], x['lon']), (y['lat'], y['lon'])) <= radius(y)), None)
         if match:
             if x['osm'].startswith('overture/'):
                 if match['osm'].startswith('overture/'):

@@ -10,6 +10,15 @@
   nwr["name"]["craft"](47.615,-122.390,47.678,-122.300);
   nwr["name"]["building"](47.615,-122.390,47.678,-122.300);
   nwr["name"]["railway"~"^(station|halt)$"](47.615,-122.390,47.678,-122.300);
-  nwr["name"]["natural"~"^(peak|beach|water|wood)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["natural"~"^(peak|beach|water|wood|bay)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["healthcare"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["club"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["place"~"^(neighbourhood|suburb|quarter|hamlet|locality|square|island|islet)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["man_made"~"^(bridge|pier|lighthouse)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["aeroway"~"^(aerodrome|terminal)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["public_transport"="station"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["landuse"~"^(retail|recreation_ground|allotments)$"](47.615,-122.390,47.678,-122.300);
+  nwr["name"]["waterway"="canal"](47.615,-122.390,47.678,-122.300);
+  way["highway"~"^(path|cycleway|footway|bridleway)$"]["name"~"trail",i](47.615,-122.390,47.678,-122.300);
 );
 out center tags;

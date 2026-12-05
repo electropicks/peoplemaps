@@ -111,11 +111,16 @@ def is_poi(t): return 'name' in t and (t.get('tourism') in POI_TOURISM or t.get(
 def is_osm_way(t): return 'highway' in t or t.get('leisure') in {'park', 'garden', 'pitch'} or t.get('natural') == 'water'
 def is_osm_rel(t): return t.get('type') == 'restriction' or t.get('natural') == 'water'
 def is_park_rel(t): return t.get('leisure') == 'park'
-SEARCH_KEYS = ('shop', 'amenity', 'leisure', 'tourism', 'historic', 'office', 'craft', 'building')
+SEARCH_KEYS = ('shop', 'amenity', 'leisure', 'tourism', 'historic', 'office', 'craft', 'building', 'healthcare', 'club')
+SEARCH_LISTED = {  # mirrors build_search.LISTED
+    'place': {'neighbourhood', 'suburb', 'quarter', 'hamlet', 'locality', 'square', 'island', 'islet'},
+    'man_made': {'bridge', 'pier', 'lighthouse'}, 'aeroway': {'aerodrome', 'terminal'}, 'public_transport': {'station'},
+    'landuse': {'retail', 'recreation_ground', 'allotments'}, 'waterway': {'canal'},
+    'railway': {'station', 'halt'}, 'natural': {'peak', 'beach', 'water', 'wood', 'bay'}}
 def is_search(t):
     if 'addr:housenumber' in t: return True
-    return 'name' in t and (any(k in t for k in SEARCH_KEYS) or t.get('railway') in {'station', 'halt'}
-                            or t.get('natural') in {'peak', 'beach', 'water', 'wood'})
+    return 'name' in t and (any(k in t for k in SEARCH_KEYS) or any(t.get(k) in v for k, v in SEARCH_LISTED.items())
+                            or (t.get('highway') in {'path', 'cycleway', 'footway', 'bridleway'} and 'trail' in t['name'].casefold()))
 def wanted_rel(t): return is_osm_rel(t) or is_poi(t) or is_park_rel(t) or is_search(t)
 
 # ---- workers (fork-shared globals are set before each pool starts) -----------------------------------------

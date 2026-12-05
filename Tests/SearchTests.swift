@@ -52,6 +52,18 @@ final class SearchTests: XCTestCase {
         }
         XCTAssertEqual(index.search("gas works").first?.id, "relation/1047789", "keeps the graph's own place ID")
     }
+    func testNeighbourhoodsTrailsAndBridgesAreFound() throws {
+        // Named exactly what was typed, the neighbourhood leads Fremont Peak Park and Fremont Cut, which weigh more.
+        let fremont = try XCTUnwrap(index.search("fremont", near: Self.fremont).first)
+        XCTAssertEqual(fremont.name, "Fremont")
+        XCTAssertEqual(fremont.category, "neighbourhood")
+        XCTAssertEqual(PlaceCategory.symbol(for: "neighbourhood"), "map.fill")
+        XCTAssertEqual(try XCTUnwrap(index.search("fremont bridge").first).category, "bridge")
+        let trail = index.search("burke gilman", near: Self.fremont).filter { $0.category == "trail" }
+        XCTAssertGreaterThan(trail.count, 1, "a long trail keeps an entry every 800 m or so")
+        XCTAssertLessThan(trail.count, 20)
+        XCTAssertEqual(PlaceCategory(raw: "trail"), .parks)
+    }
     func testGraphPlacesGetTheirAddressFromTheIndex() throws {
         let park = try XCTUnwrap(Self.graph.places.first { $0.id == "relation/1047789" })
         XCTAssertEqual(index.withAddress(park).address, "2101 North Northlake Way")

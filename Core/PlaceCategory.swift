@@ -45,7 +45,7 @@ public enum PlaceCategory: String, CaseIterable, Sendable {
                   "general",
                   "kitchen", "bridal", "window_blind", "rugs", "posters", "printer_ink", "video", "vacuum_cleaner", "upholstery", "flooring", "fireplace", "glass", "cabinets", "building_supply", "bathroom_supply_store", "bathroom_furnishing", "canvas", "computer", "clock", "plants", "pottery", "nutrition_supplements", "herbalist", "esoteric", "concrete", "hairdresser_supply", "erotic", "pawnbroker", "marine_supply", "ship_chandler", "university_bookstore", "charity"]),
         (.parks, ["park", "garden", "wood", "water", "playground", "nature_reserve", "beach", "dog_park", "peak",
-                  "paddling_pool", "fishing", "picnic_site", "skate_park", "public_plaza"]),
+                  "paddling_pool", "fishing", "picnic_site", "skate_park", "public_plaza", "trail", "island", "bay"]),
         (.sport, ["fitness_centre", "sports_centre", "pitch", "stadium", "swimming_pool", "dojo", "golf_course",
                   "miniature_golf", "track", "pitch_area", "sports;skate", "dance", "scuba_diving", "dancing_school",
                   "sports_and_recreation", "sport_or_fitness_facility", "sport_or_recreation_club", "sport_league", "yoga_studio",
@@ -58,14 +58,15 @@ public enum PlaceCategory: String, CaseIterable, Sendable {
         (.sights, ["attraction", "museum", "viewpoint", "gallery", "artwork", "memorial", "monument", "historic",
                    "theatre", "arts_centre", "cinema", "library", "public_bookcase", "events_venue", "information",
                    "zoo", "comedy_club", "amusement_arcade", "escape_game", "maze", "event_space", "stage",
-                   "arts_and_entertainment", "aquarium", "festival_venue", "escape_room", "casino", "boat_tour", "sightseeing_tour_agency"]),
+                   "arts_and_entertainment", "aquarium", "festival_venue", "escape_room", "casino", "boat_tour", "sightseeing_tour_agency",
+                   "bridge", "lighthouse"]),
         (.health, ["clinic", "doctors", "dentist", "pharmacy", "hospital", "veterinary", "optician", "chemist",
                    "hearing_aids", "medical_supply", "alternative_medicine", "nursing_home", "therapist", "health_supply",
                    "health_care", "counseling", "chiropractic", "acupuncture", "psychotherapy", "nursing", "surgery", "optometry",
                    "orthopedics", "podiatry", "family_practice", "family_counseling", "emergency_department", "diagnostic_imaging",
                    "laboratory_testing", "ear_nose_and_throat", "midwifery", "drugstore", "surgery_center", "rehabilitation_center",
                    "maternity_center", "retirement_home"]),
-        (.services, ["massage_therapy", "auto_body_shop", "tire_shop", "building","office", "craft", "hairdresser", "beauty", "bank", "atm", "school", "place_of_worship",
+        (.services, ["neighbourhood", "locality", "massage_therapy", "auto_body_shop", "tire_shop", "building","office", "craft", "hairdresser", "beauty", "bank", "atm", "school", "place_of_worship",
                      "post_office", "community_centre", "address", "social_facility", "massage", "car_repair",
                      "student_accommodation", "dry_cleaning", "kindergarten", "tattoo", "copyshop", "storage_rental",
                      "parcel_locker", "animal_boarding", "laundry", "fire_station", "tailor", "pet_grooming",
@@ -105,7 +106,11 @@ public enum PlaceCategory: String, CaseIterable, Sendable {
             default: return "star.fill"
             }
         case .services:
-            return raw == "building" || raw == "office" ? "building.2.fill" : "mappin"
+            switch raw {
+            case "building", "office": return "building.2.fill"
+            case "neighbourhood", "locality": return "map.fill"
+            default: return "mappin"
+            }
         }
     }
 
