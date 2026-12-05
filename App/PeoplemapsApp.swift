@@ -186,6 +186,8 @@ extension UIColor {
     static let mapPath = dynamic(light: 0xC9D4C3, dark: 0x33423B)
     static let mapLabel = dynamic(light: 0x4F6359, dark: 0xBDCBC3)
     static let mapWaterLabel = dynamic(light: 0x3D6878, dark: 0xB4D3DE)
+    static let mapStreetLabel = dynamic(light: 0x5D6661, dark: 0xC2CCC7)
+    static let mapStreetLabelHalo = dynamic(light: 0xFBFBF8, dark: 0x1A2421)
 }
 
 extension ShapeStyle where Self == Color {

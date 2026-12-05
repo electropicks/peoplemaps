@@ -12,6 +12,9 @@ def files(folder):
     def group(directory):
         refs=[]
         for p in sorted(directory.glob('*')):
+            if p.name=='Glyphs':  # the map's font, copied as a folder so the style finds Glyphs/<font>/<range>.pbf in the bundle
+                key=obj(str(p.relative_to(root)),f'isa = PBXFileReference; lastKnownFileType = folder; path = {p.name}; sourceTree = "<group>";')
+                refs.append(key);resources.append(obj('build:'+str(p.relative_to(root)),f'isa = PBXBuildFile; fileRef = {key};'));continue
             if p.is_dir() and p.suffix!='.xcassets':
                 refs.append(group(p));continue
             if p.suffix not in {'.swift','.json','.md','.xcassets','.xcprivacy'}:continue

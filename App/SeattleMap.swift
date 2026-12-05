@@ -269,6 +269,25 @@ struct SeattleMap: UIViewRepresentable {
             leader.lineDashPattern = NSExpression(forConstantValue: [1.5, 1.5])
             leader.lineOpacity = NSExpression(forConstantValue: 0.9)
             style.addLayer(leader)
+            // Street names, along the line like printed maps, above the routes so a followed street keeps its name. Arterials
+            // first: the topmost layer is placed first, so a main road wins a crowded corner. Markers go above these and keep them clear.
+            for (kind, zoom, sizes) in [("path", 15.0, [15: 10, 18: 12]), ("road", 13.5, [13.5: 10, 16: 11.5, 18: 13]), ("arterial", 12.0, [12: 10.5, 15: 12, 18: 14])] {
+                let layer = MLNSymbolStyleLayer(identifier: "street-labels-\(kind)", source: source)
+                layer.sourceLayerIdentifier = "street_label"
+                layer.predicate = NSPredicate(format: "class == %@", kind)
+                layer.minimumZoomLevel = Float(zoom)
+                layer.text = NSExpression(forKeyPath: "name")
+                layer.textFontNames = NSExpression(forConstantValue: ["Open Sans Semibold"])
+                layer.symbolPlacement = NSExpression(forConstantValue: "line")
+                layer.symbolSpacing = NSExpression(forConstantValue: 250)
+                layer.maximumTextAngle = NSExpression(forConstantValue: 40)
+                layer.textPadding = NSExpression(forConstantValue: 2)
+                layer.textLetterSpacing = NSExpression(forConstantValue: 0.02)
+                layer.textFontSize = NSExpression(format: "mgl_interpolate:withCurveType:parameters:stops:($zoomLevel, 'linear', nil, %@)", sizes)
+                layer.textHaloWidth = NSExpression(forConstantValue: 1.4)
+                layer.textHaloBlur = NSExpression(forConstantValue: 0.3)
+                style.addLayer(layer)
+            }
             let places: [(String, Double, Double)] = [("BALLARD",47.668,-122.382),("FREMONT",47.652,-122.351),("WALLINGFORD",47.663,-122.335),("QUEEN ANNE",47.637,-122.360),("Lake Union",47.639,-122.335),("UNIVERSITY\nDISTRICT",47.665,-122.313)]
             labels = places.map { title, lat, lon in
                 let annotation = MapLabel(); annotation.title = title
@@ -374,7 +393,7 @@ struct SeattleMap: UIViewRepresentable {
         /// Thinning has already kept markers apart, so MapLibre runs no collision checks, which is what would make them flicker on a pan.
         private func updateMarkers(_ map: MLNMapView, style: MLNStyle) {
             guard let latest, let feed = latest.markerFeed else { return }
-            if markerSource == nil, let above = style.layer(withIdentifier: "paths") {
+            if markerSource == nil, let above = style.layer(withIdentifier: "street-labels-arterial") ?? style.layer(withIdentifier: "paths") {
                 let source = MLNComputedShapeSource(identifier: "places", dataSource: feed, options: [.minimumZoomLevel: 13, .maximumZoomLevel: 15])
                 markerSource = source
                 style.addSource(source)
@@ -386,7 +405,8 @@ struct SeattleMap: UIViewRepresentable {
                     layer.minimumZoomLevel = Float(shown - 0.12)
                     layer.iconImageName = NSExpression(forKeyPath: "img")
                     layer.iconAllowsOverlap = NSExpression(forConstantValue: true)
-                    layer.iconIgnoresPlacement = NSExpression(forConstantValue: true)
+                    // Markers never hide each other, but street names placed after them keep clear of them.
+                    layer.iconIgnoresPlacement = NSExpression(forConstantValue: false)
                     layer.iconScale = NSExpression(format: "mgl_interpolate:withCurveType:parameters:stops:($zoomLevel, 'linear', nil, %@)", [14: 0.75, 16: 0.92, 18: 1.0])
                     layer.iconOpacity = NSExpression(format: "mgl_interpolate:withCurveType:parameters:stops:($zoomLevel, 'linear', nil, %@)", [shown - 0.12: 0.0, shown: 1.0])
                     layer.isVisible = latest.showsPlaces
@@ -788,6 +808,11 @@ struct SeattleMap: UIViewRepresentable {
             }
             for (id, color) in [("passed-casing", UIColor.systemBackground), ("passed", .passedRoute)] {
                 (style.layer(withIdentifier: id) as? MLNLineStyleLayer)?.lineColor = constant(color)
+            }
+            for kind in ["path", "road", "arterial"] {
+                guard let layer = style.layer(withIdentifier: "street-labels-\(kind)") as? MLNSymbolStyleLayer else { continue }
+                layer.textColor = constant(.mapStreetLabel)
+                layer.textHaloColor = constant(.mapStreetLabelHalo)
             }
             (style.layer(withIdentifier: "leader") as? MLNLineStyleLayer)?.lineColor = constant(latest?.guidance?.calmer == true ? .calmer : .fastest)
             // Annotation views are drawn once, so re-add them to pick up the new colours.
