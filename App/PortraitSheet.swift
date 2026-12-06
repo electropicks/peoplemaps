@@ -14,8 +14,10 @@ struct PortraitSheet<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Height of home's content as last laid out; zero before the first layout.
     @State private var homeBlock: CGFloat = 0
-    /// Home's previous stop, kept in the detents while the sheet glides from it to the new one (`measuredHome`).
-    @State private var leavingHome: PresentationDetent?
+    /// The stop the sheet last came to rest at. It stays among the detents until the sheet has settled at the next one, so the
+    /// system glides between the two: a set that drops the stop the sheet is at makes it jump there in one frame.
+    @State private var resting: Rest?
+    private struct Rest: Equatable { let detent: PresentationDetent; let height: CGFloat }
 
     private var screen: Screen { model.screen }
     private var stop: Stop { model.stop }
@@ -34,7 +36,11 @@ struct PortraitSheet<Content: View>: View {
             .ignoresSafeArea(.container, edges: stop == .large ? [] : .bottom)
             .animation(Motion.content(reduceMotion), value: stop == .large)
             .presentationDetents(detents, selection: stopBinding)
-            .presentationBackgroundInteraction(.enabled(upThrough: screen == .preview ? raisedDetent : detent(.medium)))
+            .presentationBackgroundInteraction(.enabled(upThrough: tallestOverMap))
+            .task(id: selected) {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { resting = Rest(detent: selected, height: height(stop)) }
+            }
             .presentationDragIndicator(.visible)
             // No screen's sheet is dismissed by a pull: home's only moves between its two stops, the others stay until closed.
             .interactiveDismissDisabled()
@@ -78,17 +84,10 @@ struct PortraitSheet<Content: View>: View {
         let rows = CGFloat(min(saved.recents.count, 5) + (saved.favourites.isEmpty ? 1 : 2)) * 52 + (saved.recents.isEmpty ? 0 : 54)
         return sheetHeight(block > 0 ? block : 68 + (saved.favourites.isEmpty ? 0 : 52) + 20 + rows)
     }
-    /// A new measure of home adds its stop beside the old one and selects it; the old one goes once the sheet has glided there.
-    /// Swapping the one detent for another made the sheet jump.
+    /// A new measure of home is a new stop; the sheet glides to it from the old one (`resting`).
     private func measuredHome(_ block: CGFloat) {
-        let old = PresentationDetent.height(homeStopHeight(homeBlock)), new = PresentationDetent.height(homeStopHeight(block))
-        guard old != new else { homeBlock = block; return }
-        leavingHome = old
+        guard homeStopHeight(homeBlock) != homeStopHeight(block) else { homeBlock = block; return }
         withAnimation(Motion.panel(reduceMotion)) { homeBlock = block }
-        Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            if leavingHome == old { leavingHome = nil }
-        }
     }
     private func detent(_ stop: Stop) -> PresentationDetent {
         switch stop {
@@ -98,11 +97,35 @@ struct PortraitSheet<Content: View>: View {
         case .large: .large
         }
     }
-    private var detents: Set<PresentationDetent> {
+    private var selected: PresentationDetent { detent(stop) }
+    /// The screen's own stops, and the one the sheet is leaving while it glides.
+    private var detents: Set<PresentationDetent> { screenDetents.union(resting.map { [$0.detent] } ?? []) }
+    /// The tallest stop short of large, which leaves the map in use. It has to be one the sheet has: named after a stop the
+    /// screen lacks, the system dimmed the map under the place card. The stop being left counts while it is there, or the map
+    /// would dim for the length of the glide down from a taller screen.
+    private var tallestOverMap: PresentationDetent {
+        let own: Stop = switch screen {
+        case .home, .search: .medium
+        case .place: .fit
+        case .preview, .navigating: .raised
+        }
+        if let resting, resting.detent != .large, resting.height > height(own) { return resting.detent }
+        return detent(own)
+    }
+    /// How tall a stop of this screen is, to tell which of two is the taller.
+    private func height(_ stop: Stop) -> CGFloat {
+        switch stop {
+        case .fit: fitHeight
+        case .medium: screen == .home ? homeStopHeight(homeBlock) : screenHeight * 0.5
+        case .raised: screenHeight * 0.72
+        case .large: screenHeight
+        }
+    }
+    private var screenDetents: Set<PresentationDetent> {
         switch screen {
         // Home has two stops: the search field, and everything, sized to its content. At large it was a flat opaque page holding a
         // search field and one row. Search is the screen that goes large.
-        case .home: Set([detent(.fit), detent(.medium)] + (leavingHome.map { [$0] } ?? []))
+        case .home: [detent(.fit), detent(.medium)]
         case .search: [.medium, .large]
         // The place card is all there is to show, so it rests at its own height: raised, it was the card over a blank panel.
         // At accessibility sizes the card can outgrow the fit stop, so large stays.
@@ -111,7 +134,9 @@ struct PortraitSheet<Content: View>: View {
         }
     }
     private var stopBinding: Binding<PresentationDetent> {
-        Binding(get: { detent(stop) }, set: { new in
+        Binding(get: { selected }, set: { new in
+            // Only a stop of this screen: the one being left is still there to drag to for a moment.
+            guard screenDetents.contains(new) else { return }
             if screen == .home { if new == detent(.fit) { model.lowerHome() } else { model.raiseHome() } }
             else { model.stop = new == .large ? .large : new == .medium ? .medium : new == raisedDetent ? .raised : .fit }
         })

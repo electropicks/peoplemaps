@@ -374,8 +374,8 @@ Home is one system sheet that is always there, and it holds the only search fiel
   system's medium a fresh install showed half a screen of empty panel under the field and one row (9 November 2026). A flick
   down returns to the peek.
 
-Home's stops are the only measured ones, since favourites and Recents change what it holds: a new height is added beside
-the old one and selected, and the old one is dropped once the sheet has glided there, so it never jumps. The place card and
+Home's stops are the only measured ones, since favourites and Recents change what it holds: a new height is a new stop,
+and the sheet glides to it from the old one as it does between screens (section 5), so it never jumps. The place card and
 the preview have designed heights instead (4.4, 4.5). Home has no large stop (decision, 4 November 2026): at large it was a
 flat, square-edged, opaque page with the map dimmed, holding a hint, the field and one row. Search is the screen that goes
 large, where results need the room.
@@ -748,8 +748,14 @@ so at the largest sizes it stays one line and the note keeps its room.
 ## 5. Motion
 
 All through `Motion` (`App/PeoplemapsApp.swift`); no new durations.
-- Sheet detent changes are the system's; content inside crossfades with
-  `Motion.content`.
+- Sheet detent changes are the system's. Each screen has its own stops, and the stop the sheet is leaving stays among
+  them for half a second (`PortraitSheet.resting`), so the system glides from one screen's height to the next. Without
+  it the sheet jumped in one frame (5 December 2026). The map stays in use up through the tallest stop short of large
+  that the sheet has at that moment; named after a stop the screen lacked, the system dimmed the map under the place card.
+- Content changing screens fades through (`Motion.swap`): the old goes out in 0.1 s before the new comes in, so the two
+  never print over each other. Changes within a screen crossfade with `Motion.content`.
+- Leaving search puts the keyboard away in the same moment, so it slides down as the sheet moves. What was typed is
+  cleared once the search screen has faded, or its results would turn into the shortcuts on the way out.
 - Glass morphs (map cluster, guidance chip appearing) use `glassEffectID`
   inside `withAnimation(Motion.panel(reduce))`.
 - Under Reduce Motion: no morphs or slides, crossfade only (`Motion.edge`

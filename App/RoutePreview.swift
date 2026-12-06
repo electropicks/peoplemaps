@@ -32,7 +32,7 @@ struct RoutePreview: View {
             ZStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 10) {
                     if request == nil { needsPlace } else { stateContent }
-                }.id(request == nil ? "needs-place" : stateID).transition(.opacity)
+                }.id(request == nil ? "needs-place" : stateID).transition(Motion.swap)
             }
             .animation(Motion.content(reduceMotion), value: request == nil ? "needs-place" : stateID)
             if landscape || model.stop == .raised || model.stop == .large || typeSize.isAccessibilitySize {
