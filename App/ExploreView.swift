@@ -259,6 +259,12 @@ struct ExploreView: View {
         .onChange(of: model.userLocation) { model.followUser() }
         .onChange(of: runsCompass, initial: true) { updateCompass() }
         .onChange(of: guiding) { updateCompass() }
+        // Leaving search puts the keyboard away at once, so it slides down as the sheet moves. Left to the field's removal, it
+        // stayed up over the next screen until the crossfade ended, then cut. Not through `@FocusState`: that let go only after the
+        // fade, and the sheet then drew the next screen at the top of a full-height page for a frame or more.
+        .onChange(of: screen) { old, _ in
+            if old == .search { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        }
         .onChange(of: model.stop) { if screen == .search, model.stop != .large { model.searchLowered() } }
         .onChange(of: scenePhase) {
             if scenePhase == .background { navigator.pause() } else if scenePhase == .active {
@@ -372,7 +378,7 @@ struct ExploreView: View {
                 case .preview: RoutePreview(model: model, onStart: startNavigation)
                 case .navigating: EmptyView()
                 }
-            }.id(screen.panelID).transition(.opacity)
+            }.id(screen.panelID).transition(Motion.swap)
         }
         .environment(\.onGlassPanel, true)
         .environment(\.landscapeCard, landscape)

@@ -224,6 +224,11 @@ enum Motion {
     static func panel(_ reduce: Bool) -> Animation? { off ? nil : reduce ? .easeInOut(duration: 0.2) : .snappy(duration: 0.35) }
     /// Content changing in place: route states, numbers, instructions.
     static func content(_ reduce: Bool) -> Animation? { off ? nil : reduce ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3) }
+    /// One screen's content giving way to another's in the same place: the old fades out before the new fades in, so their
+    /// words never print over each other as they did in a plain crossfade.
+    static var swap: AnyTransition {
+        off ? .opacity : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.1)), removal: .opacity.animation(.easeIn(duration: 0.1)))
+    }
     /// Slides in from an edge; a plain crossfade with Reduce Motion.
     static func edge(_ edge: Edge, reduce: Bool) -> AnyTransition { reduce ? .opacity : .move(edge: edge).combined(with: .opacity) }
     /// Map camera moves, in seconds; 0 cuts straight to the new view.

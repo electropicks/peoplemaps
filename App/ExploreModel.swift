@@ -144,11 +144,11 @@ enum LocationNotice: String, Identifiable {
     func raiseHome() { stop = .medium; homeStop = .medium }
     func lowerHome() { stop = .fit; homeStop = .fit }
     /// Pulling the search sheet down is the same as Cancel, at wherever it was let go.
-    func searchLowered() { homeStop = stop; query = ""; addingFavourite = false; screen = .home }
+    func searchLowered() { homeStop = stop; clearQuery(); addingFavourite = false; screen = .home }
 
     func open(_ place: Place) {
         let place = saved.favourite(at: place) ?? search.withAddress(place)
-        query = ""
+        clearQuery()
         if !place.canBeNamed { missed = nil }
         placeNear = place.address == nil && place.kind == .place && !place.isDroppedPin ? search.nearestAddress(to: place.coordinate)?.name : nil
         show(.place(place))
@@ -163,7 +163,17 @@ enum LocationNotice: String, Identifiable {
         if !saved.isFavourite(place) { saved.toggleFavourite(place) }
         cancelSearch()
     }
-    func cancelSearch() { query = ""; addingFavourite = false; show(.home) }
+    /// Empties the field as search is left. Its screen still shows while it fades out, and emptied at once it swapped the results
+    /// for the shortcuts, one printed over the other; so the words go when it has gone.
+    private func clearQuery() {
+        guard screen == .search, !Motion.off else { query = ""; return }
+        let left = query
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            if screen != .search, query == left { query = "" }
+        }
+    }
+    func cancelSearch() { clearQuery(); addingFavourite = false; show(.home) }
     /// A maps link or coordinates pasted into search: our own matching place, a choice of near ones, or a pin
     /// (Docs/SEARCH.md, "Shared links"). Only a paste counts, so coordinates typed digit by digit don't jump early.
     func searchChanged(from old: String, to text: String) {
@@ -211,7 +221,7 @@ enum LocationNotice: String, Identifiable {
         missed = text
     }
     /// Search gives way to the map at its lowest stop, to touch and hold the spot.
-    func chooseOnMap() { query = ""; addingFavourite = false; homeStop = .fit; show(.home) }
+    func chooseOnMap() { clearQuery(); addingFavourite = false; homeStop = .fit; show(.home) }
 
     /// The star: an address or pin being kept is offered a name, since its own says only where it is.
     func toggleFavourite(_ place: Place) {
