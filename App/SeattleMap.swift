@@ -276,6 +276,15 @@ struct SeattleMap: UIViewRepresentable {
             leader.lineDashPattern = NSExpression(forConstantValue: [1.5, 1.5])
             leader.lineOpacity = NSExpression(forConstantValue: 0.9)
             style.addLayer(leader)
+            // The upcoming maneuver: a white dot ringed in the route's colour, on the line. Under the street names, so it never hides the one being turned onto.
+            let turnSource = MLNShapeSource(identifier: "turn", shape: nil, options: nil)
+            style.addSource(turnSource)
+            let turn = MLNCircleStyleLayer(identifier: "turn", source: turnSource)
+            turn.circleRadius = NSExpression(forConstantValue: 7)
+            turn.circleColor = NSExpression(forConstantValue: UIColor.white)
+            turn.circleStrokeWidth = NSExpression(forConstantValue: 3.5)
+            turn.circlePitchAlignment = NSExpression(forConstantValue: "map")
+            style.addLayer(turn)
             // Street names, along the line like printed maps, above the routes so a followed street keeps its name. Arterials
             // first: the topmost layer is placed first, so a main road wins a crowded corner. Markers go above these and keep them clear.
             for (kind, zoom, sizes) in [("path", 15.0, [15: 10, 18: 12]), ("road", 13.5, [13.5: 10, 16: 11.5, 18: 13]), ("arterial", 12.0, [12: 10.5, 15: 12, 18: 14])] {
@@ -295,15 +304,6 @@ struct SeattleMap: UIViewRepresentable {
                 layer.textHaloBlur = NSExpression(forConstantValue: 0.3)
                 style.addLayer(layer)
             }
-            // The upcoming maneuver: a white dot ringed in the route's colour, on the line.
-            let turnSource = MLNShapeSource(identifier: "turn", shape: nil, options: nil)
-            style.addSource(turnSource)
-            let turn = MLNCircleStyleLayer(identifier: "turn", source: turnSource)
-            turn.circleRadius = NSExpression(forConstantValue: 7)
-            turn.circleColor = NSExpression(forConstantValue: UIColor.white)
-            turn.circleStrokeWidth = NSExpression(forConstantValue: 3.5)
-            turn.circlePitchAlignment = NSExpression(forConstantValue: "map")
-            style.addLayer(turn)
             let places: [(String, Double, Double)] = [("BALLARD",47.668,-122.382),("FREMONT",47.652,-122.351),("WALLINGFORD",47.663,-122.335),("QUEEN ANNE",47.637,-122.360),("Lake Union",47.639,-122.335),("UNIVERSITY\nDISTRICT",47.665,-122.313)]
             labels = places.map { title, lat, lon in
                 let annotation = MapLabel(); annotation.title = title
