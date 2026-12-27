@@ -102,6 +102,17 @@ final class GuidanceFlowUITests: PeoplemapsUITestCase {
         Thread.sleep(forTimeInterval: 3)
         XCTAssertEqual(probe(app, "debug-marker"), "point 70", "The device never moved, so the compass still decides")
     }
+    /// Guidance turns the map to the way of travel; ending it turns the map back, on the preview and on home after it.
+    @MainActor func testEndingGuidanceTurnsTheMapNorthUp() {
+        let app = launch(simulateRoute: true)
+        startSimulatedGuidance(app)
+        let turned = NSPredicate { _, _ in self.probe(app, "debug-heading") != "0" }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: turned, object: nil)], timeout: 30), .completed, "The map never turned")
+        app.buttons["end-navigation"].tap()
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 10))
+        let north = NSPredicate { _, _ in self.probe(app, "debug-heading") == "0" }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: north, object: nil)], timeout: 10), .completed, "Still turned \(probe(app, "debug-heading"))°")
+    }
     @MainActor func testSimulatedGuidanceArrivesAndDoneReturnsHome() {
         let app = launch(simulateRoute: true, fast: true)
         app.buttons["start-navigation"].tap()

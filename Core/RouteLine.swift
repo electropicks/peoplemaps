@@ -10,6 +10,12 @@ public enum RouteLine {
         return total
     }
 
+    /// The way the line sets off, in degrees from north, over its first 15 m: the first vertices can be a metre apart and point anywhere.
+    public static func startBearing(_ line: [Coordinate]) -> Double? {
+        guard let start = line.first, let end = split(line, atMeters: 15).passed.last ?? line.last, start != end else { return nil }
+        return NavigationBuilder.bearing(start, end)
+    }
+
     /// Cuts the line `meters` from its start. Both halves share the cut point, so drawn together they leave no gap.
     /// Before the start `passed` is empty and `ahead` the whole line; at or past the end `ahead` is empty and `passed` the whole line.
     /// A degenerate line (fewer than two coordinates) is all ahead.

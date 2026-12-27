@@ -23,10 +23,13 @@ final class MapDebug {
     var marker = "none"
     /// How each programmatic camera move was made (`cut`, `glide`, `fly`, `fade`), as it would be with motion on.
     var moves: [String] = []
+    var moveCount = 0
     /// The marker feed: `<count> <ms>`, empty until it is on the map.
     var placeMarkers = ""
     /// The camera's zoom once the map is idle.
     var zoom = 0.0
+    /// Degrees the map is turned from north up, once it is idle.
+    var heading = 0
     /// The portrait sheet on screen, `<top> <bottom> <inset below content>`, in window points.
     var sheet = ""
     /// Frame times while panning, with `--measure-frames`: `<frames> p50 <ms> p95 <ms> p99 <ms> max <ms> long <count>`.
@@ -123,13 +126,15 @@ struct NavigationDebugProbe: View {
             probe("debug-passed", map.passed)
             probe("debug-marker", map.marker)
             probe("debug-camera-moves", map.moves.suffix(6).joined(separator: ","))
+            probe("debug-camera-move-count", String(map.moveCount))
+            probe("debug-heading", String(map.heading))
             probe("debug-place-markers", map.placeMarkers)
             probe("debug-zoom", String(format: "%.2f", map.zoom))
             probe("debug-sheet", map.sheet)
             probe("debug-frames", map.frames)
         }
         .onAppear { FrameMeter.shared.start() }
-        .frame(width: 1, height: 17).allowsHitTesting(false)
+        .frame(width: 1, height: 19).allowsHitTesting(false)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
