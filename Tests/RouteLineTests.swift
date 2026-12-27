@@ -13,6 +13,16 @@ final class RouteLineTests: XCTestCase {
         XCTAssertEqual(RouteLine.length([line[0]]), 0)
     }
 
+    func testStartBearingLooksPastTheFirstMetres() {
+        XCTAssertEqual(RouteLine.startBearing(line)!, 0, accuracy: 0.1)
+        XCTAssertEqual(RouteLine.startBearing(Array(line[2...]))!, 90, accuracy: 0.1)
+        // A first vertex a metre to the west doesn't turn the line west.
+        let jog = [line[2], Coordinate(lat: 47.602, lon: -122.300_013), Coordinate(lat: 47.601, lon: -122.300_013)]
+        XCTAssertEqual(RouteLine.startBearing(jog)!, 180, accuracy: 10)
+        XCTAssertNil(RouteLine.startBearing([line[0]]))
+        XCTAssertNil(RouteLine.startBearing([]))
+    }
+
     func testSplitMidLegSharesTheCutPoint() {
         let (passed, ahead) = RouteLine.split(line, atMeters: leg * 1.5)
         XCTAssertEqual(passed.count, 3)

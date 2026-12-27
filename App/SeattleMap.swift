@@ -147,6 +147,7 @@ struct SeattleMap: UIViewRepresentable {
         private var guiding = false
         private var guidanceKey = ""
         private var guidanceMode = ""
+        private var insetCatchUp: DispatchWorkItem?
         private var lastUser: Coordinate?
         private var lastRaw: Coordinate?
         private var lastReached = false
@@ -192,6 +193,7 @@ struct SeattleMap: UIViewRepresentable {
             #if DEBUG
             MapDebug.shared.baseFeatures = map.visibleFeatures(in: map.bounds, styleLayerIdentifiers: ["water", "roads", "arterials"]).count
             MapDebug.shared.zoom = map.zoomLevel
+            MapDebug.shared.heading = Int(map.direction.rounded()) % 360
             #endif
             reportVisiblePlaces(map)
             declutterLabels(map)
@@ -377,7 +379,9 @@ struct SeattleMap: UIViewRepresentable {
                     let sw = CLLocationCoordinate2D(latitude: points.map(\.lat).min()!, longitude: points.map(\.lon).min()!)
                     let ne = CLLocationCoordinate2D(latitude: points.map(\.lat).max()!, longitude: points.map(\.lon).max()!)
                     let pad = fitting(latest.padding, in: map.bounds.size)
-                    let camera = map.cameraThatFitsCoordinateBounds(MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: pad)
+                    // Always north up: guidance may have left the map turned, and nothing else would turn it back.
+                    let northUp = map.camera; northUp.heading = 0
+                    let camera = map.camera(northUp, fitting: MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: pad)
                     // A padding-only refit is a small correction; a real change of focus may be a long way.
                     move(map, to: camera, duration: hasFitted ? 0.5 : 0, padding: pad, mayFly: !refit)
                     fittedPadding = latest.padding; hasFitted = true
@@ -536,7 +540,7 @@ struct SeattleMap: UIViewRepresentable {
             let far = mayFly && duration > 0 && crossesALot(map, to: camera)
             AppEvents.shared.log(.map, "camera move", coalesce: true, ["ms": (Motion.off ? 0 : duration) * 1000, "animated": duration > 0 && !Motion.off ? 1 : 0, "zoom": map.zoomLevel])
             #if DEBUG
-            let kind = far ? (reduce ? "fade" : "fly") : duration > 0 ? "glide" : "cut"; if mayFly || kind != "cut" { MapDebug.shared.moves = Array((MapDebug.shared.moves + [kind]).suffix(12)) }
+            let kind = far ? (reduce ? "fade" : "fly") : duration > 0 ? "glide" : "cut"; if mayFly || kind != "cut" { MapDebug.shared.moveCount += 1; MapDebug.shared.moves = Array((MapDebug.shared.moves + [kind]).suffix(12)) }
             #endif
             let cut = { map.setCamera(camera, withDuration: 0, animationTimingFunction: nil, edgePadding: pad, completionHandler: nil) }
             if Motion.off || duration <= 0 {
@@ -581,6 +585,16 @@ struct SeattleMap: UIViewRepresentable {
             map.setContentInset(inset, animated: animated, completionHandler: nil)
         }
 
+        /// Changes the inset with nothing moving on screen: the camera takes the coordinate already at the new inset's centre. For
+        /// just before a move, which the eased change would cut short or be cut short by.
+        private func setInsetInPlace(_ map: MLNMapView, _ inset: UIEdgeInsets) {
+            guard map.contentInset != inset else { return }
+            let centre = map.convert(CGPoint(x: map.bounds.inset(by: inset).midX, y: map.bounds.inset(by: inset).midY), toCoordinateFrom: map)
+            let zoom = map.zoomLevel, direction = map.direction
+            map.setContentInset(inset, animated: false, completionHandler: nil)
+            map.setCenter(centre, zoomLevel: zoom, direction: direction, animated: false)
+        }
+
         private func clearRoutes(_ style: MLNStyle) {
             for id in ["fastest-casing", "fastest", "calmer-casing", "calmer"] {
                 (style.source(withIdentifier: id) as? MLNShapeSource)?.shape = nil
@@ -602,11 +616,19 @@ struct SeattleMap: UIViewRepresentable {
                 map.removeAnnotations(endpoints + pinAnnotations + (userDot.map { [$0] } ?? []))
                 endpoints = []; pinAnnotations = []; pinKey = ""; userDot = nil; guidanceKey = ""; lastUser = nil; lastHeading = nil; lastAimed = nil; lastRaw = nil; lastReached = false; cameraMode = nil
                 followZoom = true
-                if g.user == nil { aim(at: g.coordinates[0], map: map, courseUp: false, heading: nil) }
             }
             let key = "\(g.version)|\(g.calmer)"
             let mode = "\(g.camera.mode)|\(Int(g.inset.top))|\(Int(g.inset.left))|\(Int(g.inset.bottom))|\(Int(g.inset.right))|\(Int(map.bounds.height))|\(g.version)"
-            if mode != guidanceMode {
+            // The cards say how much of the map they cover once they are laid out; the zoom-in waits for that, so it is one move.
+            let measured = g.inset != .zero
+            let moving = max(flyUntil, zoomUntil).timeIntervalSinceNow
+            if measured, mode != guidanceMode, cameraMode == g.camera.mode, moving > 0 {
+                // A card that changes height during the zoom-in: changing the inset now would stop the camera halfway.
+                insetCatchUp?.cancel()
+                let work = DispatchWorkItem { [weak self, weak map] in if let map { self?.update(map) } }
+                insetCatchUp = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + moving + 0.02, execute: work)
+            } else if measured, mode != guidanceMode {
                 guidanceMode = mode
                 lastUser = nil
                 switch g.camera.mode {
@@ -626,12 +648,15 @@ struct SeattleMap: UIViewRepresentable {
                     // eases the turn over `Motion.camera`; a reroute keeps the current zoom.
                     if cameraMode != .followCourseUp && cameraMode != .followCompass { followZoom = true }
                     else if cameraMode != g.camera.mode { zoomUntil = Date().addingTimeInterval(Motion.camera(reduce)) }
-                    setInset(map, followInset(g, in: map.bounds.size))
+                    let inset = followInset(g, in: map.bounds.size)
+                    if followZoom { setInsetInPlace(map, inset) } else { setInset(map, inset) }
                 case .free:
                     break
                 }
                 cameraMode = g.camera.mode
             }
+            // Without a fix yet, the zoom-in goes to where the route starts.
+            if g.user == nil, measured, followZoom, g.camera.isFollowing { aim(at: g.coordinates[0], map: map, courseUp: true, heading: startBearing(g)) }
             if key != guidanceKey {
                 // A reroute replaces the line in place: the new shape goes in, and only the other pair is emptied.
                 // Until the replacement arrives the previous route stays drawn.
@@ -663,7 +688,7 @@ struct SeattleMap: UIViewRepresentable {
                 let tick = Motion.camera(reduce, min(1, max(0.1, Date().timeIntervalSince(lastFollow))))
                 lastFollow = Date()
                 placePuck(user, heading: heading, map: map, duration: tick)
-                if g.camera.isFollowing { aim(at: user, map: map, courseUp: true, heading: aimed, tick: tick) }
+                if g.camera.isFollowing, measured { aim(at: user, map: map, courseUp: true, heading: aimed ?? (followZoom ? startBearing(g) : nil), tick: tick) }
                 drawLeader(from: g.rawUser ?? user, g, style: style)
                 lastUser = user; lastHeading = heading; lastAimed = aimed; lastRaw = g.rawUser; lastReached = g.reachedRoute
             }
@@ -734,6 +759,12 @@ struct SeattleMap: UIViewRepresentable {
 
         /// Moves the camera onto the user. Zooming in (start, leaving the overview or a free look) is a longer eased move;
         /// in between, positions and heading changes glide linearly over the time since the last fix.
+        /// The way the route sets off, for a zoom-in before the phone knows its own heading: the map then lands facing the route
+        /// and doesn't turn a moment later.
+        private func startBearing(_ g: Guidance) -> Double? {
+            g.travelled < 20 ? RouteLine.startBearing(g.coordinates) : nil
+        }
+
         private func aim(at user: Coordinate, map: MLNMapView, courseUp: Bool, heading: Double?, tick: TimeInterval = 0) {
             let point = CLLocationCoordinate2D(latitude: user.lat, longitude: user.lon)
             guard Date() >= flyUntil else { return }
@@ -757,8 +788,9 @@ struct SeattleMap: UIViewRepresentable {
             map.removeAnnotations(guidanceAnnotations + (puck.map { [$0] } ?? []))
             guidanceAnnotations = []; puck = nil; lastUser = nil; lastHeading = nil; puckHeading = nil; cameraMode = nil
             guidanceKey = ""; guidanceMode = ""; lastFollow = .distantPast; zoomUntil = .distantPast; flyUntil = .distantPast; splitAt = -1
-            setInset(map, .zero)
-            if map.camera.heading != 0 { let camera = map.camera; camera.heading = 0; move(map, to: camera, duration: 0.5, mayFly: false) }
+            insetCatchUp?.cancel()
+            // The fit that follows in the same update turns the map north up.
+            setInsetInPlace(map, .zero)
             clearRoutes(style)
             (style.source(withIdentifier: "leader") as? MLNShapeSource)?.shape = nil
             #if DEBUG

@@ -32,6 +32,7 @@ struct GuidanceOverlay: View {
     @Namespace private var glassNS
     /// Cards slide in from their edges once the overlay is on screen.
     @State private var shown = false
+    @State private var leaving = false
 
     var body: some View {
         Group {
@@ -53,8 +54,17 @@ struct GuidanceOverlay: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
+    /// The cards slide out before the next screen comes in. Left to the overlay's own fade, the glass at the top cut out in one frame.
+    private func leave(then done: @escaping () -> Void) {
+        guard !leaving else { return }
+        guard !landscape, !Motion.off else { done(); return }
+        withAnimation(Motion.panel(reduceMotion)) { leaving = true; shown = false }
+        Task { try? await Task.sleep(for: .milliseconds(180)); done() }
+    }
+
     private func report() {
-        guard screen.height > 0 else { return }
+        // Portrait waits for the card at the bottom too, so the map gets one inset and not two in a row; a leaving card says nothing.
+        guard screen.height > 0, !leaving, landscape || bottomEdge.isFinite else { return }
         if landscape {
             onInsets(UIEdgeInsets(top: 0, left: leadingEdge + 12, bottom: 0, right: 72))
         } else {
@@ -77,12 +87,15 @@ struct GuidanceOverlay: View {
                             }
                             .transition(Motion.edge(.top, reduce: reduceMotion))
                         }
-                        HStack(alignment: .top) {
-                            if !navigator.isRerouting, let note = navigator.calmNote {
-                                chip(note).id(note).glassEffectID("calm-note", in: glassNS).transition(.opacity)
+                        if !leaving {
+                            HStack(alignment: .top) {
+                                if !navigator.isRerouting, let note = navigator.calmNote {
+                                    chip(note).id(note).glassEffectID("calm-note", in: glassNS).transition(.opacity)
+                                }
+                                Spacer(minLength: 0)
+                                mapButtons
                             }
-                            Spacer(minLength: 0)
-                            mapButtons
+                            .transition(.opacity)
                         }
                     }
                 }
@@ -97,8 +110,8 @@ struct GuidanceOverlay: View {
             if camera.mode == .free, !navigator.hasArrived { recenterPill.padding(.bottom, 8).transition(.opacity.combined(with: .scale(scale: 0.9))) }
             HStack(alignment: .bottom) { attribution; Spacer(); cameraButton }.padding(.horizontal, 12)
             ZStack(alignment: .bottom) {
-                if navigator.hasArrived { arrivalSheet.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
-                else if shown { tripBar.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
+                if navigator.hasArrived, !leaving { arrivalSheet.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
+                else if shown, !leaving { tripBar.transition(Motion.edge(.bottom, reduce: reduceMotion)) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -312,7 +325,7 @@ struct GuidanceOverlay: View {
     }
 
     private func endButton(fullWidth: Bool) -> some View {
-        Button(role: .destructive, action: onEnd) {
+        Button(role: .destructive, action: { leave(then: onEnd) }) {
             Text("End").font(.body.weight(.semibold)).foregroundStyle(Self.endRed).padding(.horizontal, 8)
                 .frame(minWidth: 48, maxWidth: fullWidth ? .infinity : nil, minHeight: 44)
         }
@@ -490,7 +503,7 @@ struct GuidanceOverlay: View {
     }
 
     private var doneButton: some View {
-        Button(action: onDone) {
+        Button(action: { leave(then: onDone) }) {
             Text("Done").font(.body.weight(.semibold)).foregroundStyle(.primaryActionText).frame(maxWidth: .infinity, minHeight: 32)
         }
         .primaryAction()
