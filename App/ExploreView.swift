@@ -23,7 +23,7 @@ struct ExploreView: View {
     @State private var locateCount = 0
     @State private var screenHeight: CGFloat = 852
     @State private var safeBottom: CGFloat = 0
-    /// Height the sheet covers now, and at its last rest short of large, which is what the map keeps clear of. Read only by the
+    /// Height the sheet covers now. Read only by the
     /// attribution row and the map's padding (`CoverReader`), so a drag redraws those and not the screen.
     @State private var cover = SheetCover()
     /// Home's raised content, as last measured; read only by the sheet (`PortraitSheet`).
@@ -214,9 +214,9 @@ struct ExploreView: View {
         GeometryReader { geo in
             ZStack {
                 CoverReader(cover) { cover in
-                    SeattleMap(comparison: screen == .preview ? model.session.comparison : nil, selectedCalmer: model.selectedCalmer, recenter: recenter, locate: locateCount, selected: model.mapSelection,
+                    SeattleMap(comparison: screen == .preview ? model.session.comparison : nil, selectedCalmer: model.selectedCalmer, holdsStill: model.awaitsRoute, recenter: recenter, locate: locateCount, selected: model.mapSelection,
                                user: model.userInCoverage, compass: compass, showsHeading: wantsCompass, coverage: coverage, onLongPress: dropPin, guidance: guidance,
-                               onCameraGesture: { if guiding { camera.pan() } else if model.centred { model.centred = false } }, padding: mapPadding(geo, cover.map),
+                               onCameraGesture: { if guiding { camera.pan() } else if model.centred { model.centred = false } }, padding: mapPadding(geo),
                                markerFeed: markerFeed, showsPlaces: model.showsPlaces, onPlaceTap: openMarker, reportsPlaces: reportsPlaces, onVisiblePlaces: { visiblePlaces = $0 })
                 }
                     .ignoresSafeArea()
@@ -309,7 +309,9 @@ struct ExploreView: View {
 
     /// Keeps fitted routes clear of the panel, the map buttons and the attribution. Home keeps clear of the fit stop only,
     /// so pulling the sheet up never moves a map the user has panned.
-    private func mapPadding(_ geo: GeometryProxy, _ mapCover: CGFloat) -> UIEdgeInsets {
+    /// The sheet's height is taken from where it is going, not where it is, so the map makes one move with it and not a second after it.
+    /// The system rests it up to 9 pt lower than its detent says, well inside the 40 pt kept clear here.
+    private func mapPadding(_ geo: GeometryProxy) -> UIEdgeInsets {
         let safe = geo.safeAreaInsets
         if screen == .home {
             // Home frames the user's neighbourhood or the area we cover: clear of the map buttons, 48 pt elsewhere, and of the bottom
@@ -321,7 +323,7 @@ struct ExploreView: View {
         if landscape {
             return UIEdgeInsets(top: safe.top + 24, left: safe.leading + 12 + cardWidth + 32, bottom: safe.bottom + 36, right: safe.trailing + 16 + 44 + 24)
         }
-        return UIEdgeInsets(top: safe.top + 24, left: 32, bottom: max(mapCover, safe.bottom) + 40, right: 16 + 44 + 16)
+        return UIEdgeInsets(top: safe.top + 24, left: 32, bottom: max(model.sheetCover(typeSize, screen: screenHeight, safeBottom: safeBottom), safe.bottom) + 40, right: 16 + 44 + 16)
     }
 
     /// The map buttons, attribution and home's floating controls over the map; the sheet itself is a system sheet above them. The buttons
@@ -437,14 +439,10 @@ struct ExploreView: View {
 @MainActor @Observable final class SheetCover {
     /// Height the sheet covers now.
     private(set) var sheet: CGFloat = 0
-    /// Height it covered at its last rest short of large (not search, which the keyboard moves).
-    private(set) var map: CGFloat = 0
-
     /// Assigns only what changed, since an `@Observable` property notifies on every set.
-    func update(height: CGFloat, restsShortOfLarge: Bool) {
+    func update(height: CGFloat) {
         let height = height.rounded()
         if sheet != height { sheet = height }
-        if restsShortOfLarge, map != height { map = height }
     }
 }
 

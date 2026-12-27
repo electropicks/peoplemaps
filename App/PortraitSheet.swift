@@ -47,7 +47,7 @@ struct PortraitSheet<Content: View>: View {
             // At its lower stops the system shrinks the sheet and floats it above the screen's edge, so its own height says nothing
             // about where its top is. The global frame includes that.
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY.rounded() } action: { top in
-                cover.update(height: screenHeight - top, restsShortOfLarge: stop != .large && screen != .search)
+                cover.update(height: screenHeight - top)
             }
             .onChange(of: homeHeight.block, initial: true) { measuredHome(homeHeight.block) }
             #if DEBUG
@@ -57,25 +57,19 @@ struct PortraitSheet<Content: View>: View {
 
     // MARK: Stops
 
-    private let raisedDetent = PresentationDetent.fraction(0.72)
-    /// The least the fit stop asks for: below this the system shrinks the sheet further (Docs/DESIGN.md 4.1), and the floating
-    /// capsule with it. The room left over is empty glass-free space above the controls.
-    private let leastFit: CGFloat = 100
+    private let raisedDetent = PresentationDetent.fraction(SheetHeights.raised)
     /// The fit stop holds its content plus the padding `SheetScroll` puts around it, designed per screen (`SheetHeights`) so the
     /// detent stays the same while the content lays out. Never so tall that the map disappears; past that it scrolls.
     private var fitHeight: CGFloat {
         let content: CGFloat = switch screen {
-        case let .place(place): SheetHeights.place(typeSize, fromLine: model.estimateRequest(for: place).map { !$0.origin.isCurrentLocation } ?? false)
+        case let .place(place): SheetHeights.place(typeSize, fromLine: model.startsElsewhere(place))
         // Home's lowest stop holds the search field, with favourites over it and the first-launch caption under it when they show.
         case .home: homeHeight.controls > 0 ? homeHeight.controls : 44 + (model.saved.favourites.isEmpty ? 0 : 60) + (model.saved.favourites.isEmpty && model.saved.recents.isEmpty ? 26 : 0)
         default: SheetHeights.preview(typeSize)
         }
         return sheetHeight(content)
     }
-    /// The system adds the bottom safe area to a height detent, and the panel lays out over it.
-    private func sheetHeight(_ content: CGFloat) -> CGFloat {
-        min(max(content + Layout.sheetTop + Layout.sheetBottom - safeBottom, leastFit), screenHeight * 0.7)
-    }
+    private func sheetHeight(_ content: CGFloat) -> CGFloat { SheetHeights.detent(content, screen: screenHeight, safeBottom: safeBottom) }
     /// Home's raised sheet is as tall as what it holds: the field, favourites, Recents and its rows, which change as places are used.
     /// At the system's medium it was half a screen of panel under a field and one row. Before the first layout it is sized from what
     /// the rows will take.
@@ -117,7 +111,7 @@ struct PortraitSheet<Content: View>: View {
         switch stop {
         case .fit: fitHeight
         case .medium: screen == .home ? homeStopHeight(homeBlock) : screenHeight * 0.5
-        case .raised: screenHeight * 0.72
+        case .raised: screenHeight * SheetHeights.raised
         case .large: screenHeight
         }
     }
