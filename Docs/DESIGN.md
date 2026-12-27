@@ -767,7 +767,7 @@ All through `Motion` (`App/PeoplemapsApp.swift`); no new durations.
   long ones dip the map out and in (about 0.4 s) instead of sweeping.
   `--ui-testing` cuts. Sheet padding is applied once the sheet stops moving
   (0.3 s), never per frame. Content-inset changes ease; they never snap.
-- `--ui-testing`: `Motion.off` keeps everything instant, glass included.
+- `--ui-testing`: `Motion.off` keeps everything instant, glass included, and UIKit's own animations are off.
 - Haptics (D7): selection on mode/extra-time/preference change, impact on
   Start, success on arrival. `sensoryFeedback` follows the system setting.
 

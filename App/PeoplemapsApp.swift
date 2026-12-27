@@ -65,11 +65,19 @@ struct PeoplemapsApp: App {
     init() {
         Self.isolateRegionsForUITests()
         AppEventHooks.start()
+        Self.stopAnimationsForUITests()
         Self.configureTips()
         let data = AppData(), regions = RegionModel.make()
         regions.reload = { [weak data] in data?.reload() }
         _data = State(initialValue: data)
         _regions = State(initialValue: regions)
+    }
+    /// `Motion.off` stops the app's own animations; this stops UIKit's, the sheet's and the keyboard's. Left on, one that never
+    /// reported finishing could hold every later tap of a UI test for a minute.
+    private static func stopAnimationsForUITests() {
+        #if DEBUG
+        if Motion.off { UIView.setAnimationsEnabled(false) }
+        #endif
     }
     /// UI tests keep downloaded regions in a folder of their own, emptied at each launch (`--keep-regions` keeps it), so they never touch the real ones.
     private static func isolateRegionsForUITests() {
