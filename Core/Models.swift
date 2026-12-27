@@ -241,9 +241,11 @@ public struct RouteRequest: Hashable, Sendable {
     /// carries on along the street being driven or ridden rather than starting from the nearest node, which may be behind.
     /// Nil for a route from a standstill, and ignored for walking.
     public let heading: Double?
-    public init(origin: Place, destination: Place, mode: TravelMode, extraMinutes: Int, preferences: RoutePreferences? = nil, heading: Double? = nil) {
+    /// With a heading: metres to carry straight on before the first turn, so it is not one too close to make or one just passed up (`CarryOn`).
+    public let carryOnMeters: Double
+    public init(origin: Place, destination: Place, mode: TravelMode, extraMinutes: Int, preferences: RoutePreferences? = nil, heading: Double? = nil, carryOnMeters: Double = 0) {
         self.origin = origin; self.destination = destination; self.mode = mode; self.extraMinutes = extraMinutes
-        self.preferences = preferences ?? .default(for: mode); self.heading = heading
+        self.preferences = preferences ?? .default(for: mode); self.heading = heading; self.carryOnMeters = carryOnMeters
     }
 }
 

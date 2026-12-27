@@ -462,6 +462,31 @@ final class SeattleTests: XCTestCase {
         XCTAssertNil(Self.router.leadEdge(at: here.coordinate, heading: along + 90, mode: .drive))
     }
 
+    func testARerouteCarriesStraightOnBeforeItsFirstTurn() throws {
+        let kerry = try place("way/1330250100"), gasWorks = try place("way/50786465")
+        let base = try Self.router.compute(.init(origin: kerry, destination: gasWorks, mode: .drive, extraMinutes: 0)).fastest
+        // A block the route turns off at the end of, though the street goes on.
+        let k = try XCTUnwrap(base.edges.indices.dropLast().first { k in
+            base.edges[k].meters >= 40 && StressModel.isTurn(previous: base.edges[k], next: base.edges[k + 1])
+                && Self.router.carryOn(from: base.edges[k].id, at: base.edges[k].coordinates[0], meters: 300, mode: .drive, stoppingAt: []).count > 2
+        })
+        let edge = base.edges[k], a = edge.coordinates[0], b = edge.coordinates[1]
+        let here = Place(id: "current-location", name: "Current location", lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2, category: "gps")
+        let heading = RouteLine.bearing(a, b)
+        let path = Self.router.carryOn(from: edge.id, at: here.coordinate, meters: 200, mode: .drive, stoppingAt: [])
+        XCTAssertGreaterThan(path.count, 1)
+        for (p, n) in zip(path, path.dropFirst()) {
+            XCTAssertEqual(Self.graph.edges[p].to, Self.graph.edges[n].from)
+            XCTAssertFalse(StressModel.isTurn(previous: Self.graph.edges[p], next: Self.graph.edges[n]))
+        }
+        let c = try Self.router.compute(.init(origin: here, destination: gasWorks, mode: .drive, extraMinutes: 5, heading: heading, carryOnMeters: 200))
+        for route in [c.fastest, c.calmer].compactMap({ $0 }) {
+            XCTAssertEqual(Array(route.edgeIDs.prefix(path.count)), path)
+            for (p, n) in zip(route.edges, route.edges.dropFirst()) { XCTAssertTrue(Self.router.allowed(previous: p, next: n, mode: .drive)) }
+        }
+        XCTAssertEqual(Self.router.carryOn(from: edge.id, at: here.coordinate, meters: 200, mode: .drive, stoppingAt: [edge.to]), [edge.id], "A destination is not driven past")
+    }
+
     func testRoutesAreContinuousLegalAndWithinBudgetInEveryMode() throws {
         let (g, router) = (Self.graph, Self.router)
         for mode in TravelMode.allCases {

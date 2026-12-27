@@ -330,9 +330,13 @@ public final class NativeRouter: RouteComputing, Sendable {
         guard starts[0].node != ends[0].node else { throw RoutingError.samePlace }
         // On the move: carry on along the street being travelled. If nothing leads on from it, route from the nearest node as usual.
         if let heading = request.heading, request.mode != .walk, let lead = leadEdge(at: request.origin.coordinate, heading: heading, mode: request.mode) {
-            for end in ends where end.node != Int(edgeTo[lead.edge]) {
-                do { return try compute(request, start: (Int(edgeTo[lead.edge]), lead.distance), end: end, lead: lead.edge, cancel: cancel) }
-                catch RoutingError.noConnection { try cancel.check() }
+            let onward = carryOn(from: lead.edge, at: request.origin.coordinate, meters: request.carryOnMeters, mode: request.mode, stoppingAt: Set(ends.map(\.node)))
+            for path in onward.count > 1 ? [onward, [lead.edge]] : [onward] {
+                let from = Int(edgeTo[path.last!])
+                for end in ends where end.node != from {
+                    do { return try compute(request, start: (from, lead.distance), end: end, lead: path, cancel: cancel) }
+                    catch RoutingError.noConnection { try cancel.check() }
+                }
             }
         }
         for (i, j) in pairs where starts[i].node != ends[j].node {
@@ -361,7 +365,30 @@ public final class NativeRouter: RouteComputing, Sendable {
         return best
     }
 
-    private func compute(_ request: RouteRequest, start: (node: Int, distance: Double), end: (node: Int, distance: Double), lead: Int? = nil, cancel: CancelFlag) throws -> RouteComparison {
+    /// `lead` and the streets straight on from it, until `meters` beyond `point` are covered. It ends early where the street does
+    /// (straight on would be a turn, or is not allowed) and at a destination.
+    func carryOn(from lead: Int, at point: Coordinate, meters: Double, mode: TravelMode, stoppingAt ends: Set<Int>) -> [Int] {
+        guard let connected = connectedNodes[mode] else { return [lead] }
+        var path = [lead], ahead = graph.edges[lead].meters - (RouteLine.nearest(graph.edges[lead].coordinates, to: point)?.along ?? 0)
+        while ahead < meters {
+            let last = graph.edges[path.last!]
+            guard !ends.contains(last.to) else { break }
+            var best: (edge: Int, angle: Double)?
+            for k in outgoing.row(last.to) {
+                let id = Int(k), next = graph.edges[id]
+                guard modeBits[id] & mode.bit != 0, connected[next.to], !path.contains(id), !StressModel.isTurn(previous: last, next: next), last.isHighway || !next.isHighway,
+                      allowed(previous: last, next: next, mode: mode) else { continue }
+                // Where the road forks, the same street wins over a slightly straighter other one.
+                let angle = abs(StressModel.angle(previous: last, next: next)) + (next.name == last.name ? 0 : 90)
+                if best == nil || (angle, id) < (best!.angle, best!.edge) { best = (id, angle) }
+            }
+            guard let best else { break }
+            path.append(best.edge); ahead += graph.edges[best.edge].meters
+        }
+        return path
+    }
+
+    private func compute(_ request: RouteRequest, start: (node: Int, distance: Double), end: (node: Int, distance: Double), lead: [Int] = [], cancel: CancelFlag) throws -> RouteComparison {
         let stress = exposure(mode: request.mode, scale: nil)
         let transitions = TransitionCache()
         let scale = FactorScale(request.preferences, mode: request.mode)
@@ -550,14 +577,14 @@ public final class NativeRouter: RouteComputing, Sendable {
     /// by visiting a node first. Minimizes seconds + weight × stress; weight 0 is the fastest route.
     /// Straight-line distance at top speed never overestimates, and stress is never negative, so results are exact.
     /// `stress` is the per-edge exposure for this request and `scale` its preference multipliers for junction costs.
-    /// With `lead`, the path begins with that edge (which must end at `start`), so the turn out of it obeys restrictions and is
-    /// never a U-turn.
+    /// With `lead`, the path begins with those edges (the last must end at `start`), so the turn out of them obeys restrictions and
+    /// is never a U-turn.
     private func shortest(from start: Int, to destination: Int, mode: TravelMode, weight: Double, stress: Exposure, scale: FactorScale?,
-                          transitions: TransitionCache, lead: Int? = nil, cancel: CancelFlag) throws -> Route {
+                          transitions: TransitionCache, lead: [Int] = [], cancel: CancelFlag) throws -> Route {
         let ids = try graph.edges.withUnsafeBufferPointer {
-            try search($0, from: start, to: destination, mode: mode, weight: weight, stress: stress, scale: scale, transitions: transitions, lead: lead, cancel: cancel)
+            try search($0, from: start, to: destination, mode: mode, weight: weight, stress: stress, scale: scale, transitions: transitions, lead: lead.last, cancel: cancel)
         }
-        return route(ids: ids, mode: mode)
+        return route(ids: lead.dropLast() + ids, mode: mode)
     }
 
     /// The edge ids of the best path; `edges` is `graph.edges`, borrowed so the loop never copies an edge.
