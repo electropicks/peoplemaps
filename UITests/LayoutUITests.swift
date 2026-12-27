@@ -54,6 +54,13 @@ final class LayoutUITests: PeoplemapsUITestCase {
         let app = launch(simulateRoute: true)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
+        // Start has to be in the landscape card before it is tapped: a tap sent while the phone turns is lost.
+        let start = app.buttons["start-navigation"]
+        let turned = NSPredicate { _, _ in
+            let window = app.windows.firstMatch.frame
+            return window.width > window.height && start.exists && start.isHittable && start.frame.maxX < window.midX
+        }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: turned, object: nil)], timeout: 10), .completed, "The landscape card never showed")
         startSimulatedGuidance(app)
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(window.width, window.height, "The device did not rotate to landscape")
