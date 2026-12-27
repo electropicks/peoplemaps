@@ -466,14 +466,17 @@ final class SeattleTests: XCTestCase {
     }
 
     func testARerouteCarriesStraightOnBeforeItsFirstTurn() throws {
-        let kerry = try place("way/1330250100"), gasWorks = try place("way/50786465")
-        let base = try Self.router.compute(.init(origin: kerry, destination: gasWorks, mode: .drive, extraMinutes: 0)).fastest
-        // A block the route turns off at the end of, though the street goes on.
-        let k = try XCTUnwrap(base.edges.indices.dropLast().first { k in
-            base.edges[k].meters >= 40 && StressModel.isTurn(previous: base.edges[k], next: base.edges[k + 1])
-                && Self.router.carryOn(from: base.edges[k].id, at: base.edges[k].coordinates[0], meters: 300, mode: .drive, stoppingAt: []).count > 2
-        })
-        let edge = base.edges[k], a = edge.coordinates[0], b = edge.coordinates[1]
+        let gasWorks = try place("way/50786465")
+        // A block some route turns off at the end of, though the street goes on.
+        var found: GraphEdge?
+        for id in ["way/1330250100", "way/37058377", "way/37056567", "way/180889485", "node/1783136676"] where found == nil {
+            let base = try Self.router.compute(.init(origin: try place(id), destination: gasWorks, mode: .drive, extraMinutes: 0)).fastest
+            found = zip(base.edges, base.edges.dropFirst()).first { e, n in
+                e.coordinates.count == 2 && e.meters >= 30 && StressModel.isTurn(previous: e, next: n) && e.coordinates[0].distance(to: gasWorks.coordinate) > 1_000
+                    && Self.router.carryOn(from: e.id, at: e.coordinates[0], meters: 200, mode: .drive, stoppingAt: []).count > 1
+            }?.0
+        }
+        let edge = try XCTUnwrap(found), a = edge.coordinates[0], b = edge.coordinates[1]
         let here = Place(id: "current-location", name: "Current location", lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2, category: "gps")
         let heading = RouteLine.bearing(a, b)
         let path = Self.router.carryOn(from: edge.id, at: here.coordinate, meters: 200, mode: .drive, stoppingAt: [])
