@@ -94,6 +94,7 @@ final class NavigationController {
     /// Routes handed to Ferrostar, by token, so a reroute's plan can be found when the engine switches to it.
     @ObservationIgnored private var known: [UUID: AdaptedRoute] = [:]
     @ObservationIgnored private var gate = RerouteGate(mode: .drive)
+    @ObservationIgnored private var carryOn = CarryOn()
     @ObservationIgnored private var provider: OwnRouteProvider?
     @ObservationIgnored private var rerouteTask: Task<Void, Never>?
     /// The time of the last fix the gate was shown, so a state published twice for one fix counts once.
@@ -194,7 +195,7 @@ final class NavigationController {
                                  navigationControllerConfig: Self.config(for: request.mode),
                                  spokenInstructionObserver: observer)
         self.core = core
-        gate = RerouteGate(mode: request.mode)
+        gate = RerouteGate(mode: request.mode); carryOn = CarryOn()
         mode = request.mode; calmerRoute = usingCalmer; destination = request.destination
         tripMeters = adapted.plan.meters; tripSeconds = adapted.plan.seconds
         tripNotes = Self.notes(comparison, calmer: usingCalmer)
@@ -417,8 +418,10 @@ extension NavigationController {
             try? await Task.sleep(for: .seconds(Self.reroutingNoticeDelay))
             if !Task.isCancelled { self?.isRerouting = true }
         }
+        let onward = carryOn.meters(speed: raw.speed?.value ?? 0, travelled: travelledMeters, firstTurn: active?.plan.steps.first?.meters ?? 0,
+                                    toDestination: point.distance(to: provider.destination.coordinate))
         rerouteTask = Task { [weak self] in
-            let adapted = try? await provider.adapted(from: raw)
+            let adapted = try? await provider.adapted(from: raw, carryOnMeters: onward)
             notice.cancel()
             guard let self, self.core === core, !Task.isCancelled else { return }
             self.rerouteTask = nil; self.isRerouting = false

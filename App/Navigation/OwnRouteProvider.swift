@@ -33,11 +33,12 @@ final class OwnRouteProvider: CustomRouteProvider, @unchecked Sendable {
     static let headingSpeed = 3.0
 
     /// A route from a fix to the destination. A fix on the move carries its course, so the route continues the way the person is going.
-    func adapted(from userLocation: UserLocation) async throws -> AdaptedRoute {
+    /// `carryOnMeters` keeps its first turn at least that far ahead.
+    func adapted(from userLocation: UserLocation, carryOnMeters: Double = 0) async throws -> AdaptedRoute {
         let here = Place(id: "current-location", name: "Current location", lat: userLocation.coordinates.lat, lon: userLocation.coordinates.lng, category: "gps")
         let heading = (userLocation.speed?.value ?? 0) >= Self.headingSpeed ? userLocation.courseOverGround.map { Double($0.degrees) } : nil
         // Throws `RoutingError.noConnection` when no street is within 400 m, so the old route stays.
-        let comparison = try await router.compare(RouteRequest(origin: here, destination: destination, mode: mode, extraMinutes: extraMinutes, preferences: preferences, heading: heading))
+        let comparison = try await router.compare(RouteRequest(origin: here, destination: destination, mode: mode, extraMinutes: extraMinutes, preferences: preferences, heading: heading, carryOnMeters: carryOnMeters))
         let chosen = (preferCalmer ? comparison.calmer : nil) ?? comparison.fastest
         var adapted = try FerrostarAdapter.convert(chosen.navigationPlan(mode: mode), destination: destination)
         adapted.startGap = comparison.originSnapMeters
