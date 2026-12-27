@@ -2,6 +2,24 @@ import XCTest
 import CoreLocation
 
 final class MapAndMarkerUITests: PeoplemapsUITestCase {
+    /// The map knows where the sheet will stop, so a new screen moves it once. It used to move again when the sheet had settled.
+    @MainActor func testDirectionsMovesTheMapOnce() {
+        let app = launchHome(location: Self.atKerryPark)
+        openPlace(app, "Gas Works", id: "relation/1047789")
+        waitForEstimate(app)
+        Thread.sleep(forTimeInterval: 1.5)
+        let before = Int(probe(app, "debug-camera-move-count")) ?? -1
+        app.buttons["directions"].tap()
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(Int(probe(app, "debug-camera-move-count")) ?? -1, before + 1, "Moves were: \(probe(app, "debug-camera-moves"))")
+        // Another mode works out other routes: one more move, to them, and none back to the user in between.
+        app.buttons["Cycle"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertLessThanOrEqual(Int(probe(app, "debug-camera-move-count")) ?? 99, before + 2, "Moves were: \(probe(app, "debug-camera-moves"))")
+    }
     @MainActor func testSelectedRouteLineDrawsOnTop() {
         let app = launchHome(location: Self.atBallardLibrary)
         showGasWorksRoutes(app)

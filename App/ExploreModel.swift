@@ -104,6 +104,8 @@ enum LocationNotice: String, Identifiable {
     var userInCoverage: Coordinate? { userLocation.flatMap { graph.coverage.contains($0) ? $0 : nil } }
     /// The selected place, or the destination of a preview that has no route yet.
     var mapSelection: Place? { selectedPlace ?? (screen == .preview && request == nil ? destination : nil) }
+    /// The preview has no route to show yet: the first is being worked out, or another after a change of mode or preferences.
+    var awaitsRoute: Bool { screen == .preview && request != nil && session.comparison == nil }
     /// Stays set while guiding, so the comparison survives and End returns to the same routes.
     var previewRequest: RouteRequest? { screen == .preview || screen == .navigating ? request : nil }
     /// Places show while browsing, never over a route or guidance.
@@ -259,6 +261,17 @@ enum LocationNotice: String, Identifiable {
     func estimateRequest(for place: Place) -> RouteRequest? {
         guard graph.coverage.contains(place.coordinate), let from = start(for: place), graph.coverage.contains(from.coordinate) else { return nil }
         return .init(origin: from, destination: place, mode: mode, extraMinutes: budget, preferences: preferences[mode])
+    }
+
+    /// The place card's estimate has a "From …" line: it doesn't start where the user is.
+    func startsElsewhere(_ place: Place) -> Bool { estimateRequest(for: place).map { !$0.origin.isCurrentLocation } ?? false }
+
+    /// How much of the screen the sheet will cover at rest on the place card or the preview, known before it gets there. Large counts
+    /// as raised: the map is out of sight then, and stays where it was.
+    func sheetCover(_ size: DynamicTypeSize, screen height: CGFloat, safeBottom: CGFloat) -> CGFloat {
+        if let place = selectedPlace { return SheetHeights.detent(SheetHeights.place(size, fromLine: startsElsewhere(place)), screen: height, safeBottom: safeBottom) + safeBottom }
+        if stop != .fit { return (height * SheetHeights.raised).rounded() }
+        return SheetHeights.detent(SheetHeights.preview(size), screen: height, safeBottom: safeBottom) + safeBottom
     }
 
     /// Runs off the main thread; SwiftUI cancels it when the card closes or shows another place.

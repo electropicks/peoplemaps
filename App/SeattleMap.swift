@@ -60,6 +60,8 @@ struct Guidance: Equatable {
 struct SeattleMap: UIViewRepresentable {
     let comparison: RouteComparison?
     let selectedCalmer: Bool
+    /// A route is on its way: the camera stays where it is until there is something new to frame.
+    var holdsStill = false
     let recenter: Int
     /// Bumped by Locate: frames the user at neighbourhood zoom, whatever else is on the map.
     var locate = 0
@@ -355,9 +357,10 @@ struct SeattleMap: UIViewRepresentable {
             MapDebug.shared.marker = latest.user == nil ? "none" : latest.userHeading.map { "point \(Int($0.rounded()))" } ?? "ring"
             #endif
             // Home refits once when the user's location first becomes known, never on later fixes.
-            let focus = c != nil ? "route" : latest.selected?.id ?? (latest.user != nil ? "home-user" : "home")
+            // While a route is worked out nothing is in focus; the map stays put. It used to fly to the user, then to the route.
+            let focus = latest.holdsStill ? focusKey : c != nil ? "route" : latest.selected?.id ?? (latest.user != nil ? "home-user" : "home")
             let focusChanged = focus != focusKey
-            let paddingChanged = (abs(fittedPadding.bottom - latest.padding.bottom) > 1 || abs(fittedPadding.left - latest.padding.left) > 1)
+            let paddingChanged = !latest.holdsStill && (abs(fittedPadding.bottom - latest.padding.bottom) > 1 || abs(fittedPadding.left - latest.padding.left) > 1)
             let recentered = recenterID >= 0 && recenterID != latest.recenter
             let located = locateID >= 0 && locateID != latest.locate && latest.user != nil
             // Padding tracks the sheet's live height, so it changes on every frame of a detent move or drag. Fitting on each

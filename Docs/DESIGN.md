@@ -765,8 +765,14 @@ All through `Motion` (`App/PeoplemapsApp.swift`); no new durations.
   that changes zoom by more than 2.5 levels, flies (`fly(to:)`, 1 to 1.8 s)
   so tiles load at a coarse zoom on the way. Reduce Motion: short moves cut,
   long ones dip the map out and in (about 0.4 s) instead of sweeping.
-  `--ui-testing` cuts. Sheet padding is applied once the sheet stops moving
-  (0.3 s), never per frame. Content-inset changes ease; they never snap.
+  `--ui-testing` cuts. Content-inset changes ease; they never snap.
+- One camera move per screen change. The map is fitted for the height the sheet is going to (`ExploreModel.sheetCover`),
+  not the height it has, so nothing pans again when the sheet settles.
+  While a route is worked out the map stays where it is; it used to fly to the user and then to the route.
+  A sheet moved by hand refits the map once, 0.3 s after its stop changed.
+- Guidance starts with one zoom: the map waits for the cards to say what they cover, then flies in already facing the
+  way the route sets off (`RouteLine.startBearing`) until the phone knows its own heading. It ends with the cards
+  sliding out over 0.2 s, then one move back to the route. Every fit is north up, so no screen after guidance stays turned.
 - `--ui-testing`: `Motion.off` keeps everything instant, glass included, and UIKit's own animations are off.
 - Haptics (D7): selection on mode/extra-time/preference change, impact on
   Start, success on arrival. `sensoryFeedback` follows the system setting.

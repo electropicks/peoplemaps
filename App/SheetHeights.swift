@@ -19,6 +19,17 @@ enum SheetHeights {
     /// With room for the reason under the calmer route to run to a second line, as it does for some routes (Ballard to Gas Works).
     static func preview(_ size: DynamicTypeSize) -> CGFloat { value(preview, size) + lineHeight(.subheadline, size) }
 
+    /// The least the fit stop asks for: below this the system shrinks the sheet further (Docs/DESIGN.md 4.1), and the floating
+    /// capsule with it. The room left over is empty glass-free space above the controls.
+    private static let leastFit: CGFloat = 100
+    /// How much of the screen the preview's raised stop takes.
+    static let raised = 0.72
+    /// The detent that holds `content` plus the padding `SheetScroll` puts around it. The system adds the bottom safe area to a height
+    /// detent, and the panel lays out over it. Never so tall that the map disappears; past that it scrolls.
+    static func detent(_ content: CGFloat, screen: CGFloat, safeBottom: CGFloat) -> CGFloat {
+        min(max(content + Layout.sheetTop + Layout.sheetBottom - safeBottom, leastFit), screen * 0.7)
+    }
+
     private static func lineHeight(_ style: UIFont.TextStyle, _ size: DynamicTypeSize) -> CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
         return UIFont.preferredFont(forTextStyle: style, compatibleWith: traits).lineHeight.rounded(.up)
