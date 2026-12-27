@@ -48,6 +48,12 @@ Screens: the "navigation" rows of the design canvas
      (`RouteRequest.heading`, driving and cycling). The route then begins with the edge being travelled, in that
      direction (`NativeRouter.leadEdge`: nearest edge within 30 m running within 45 degrees of the course), so it never
      starts from a node behind the user or with a U-turn. From a standstill it starts at the nearest node as before.
+   - *Time to act on it:* a reroute on the move carries straight on before its first turn (`Core/CarryOn.swift`,
+     `RouteRequest.carryOnMeters`): 8 s at the current speed, at least 80 m, doubled for every first turn passed up in a
+     row (at most 1.5 km, and never more than a quarter of the way left). Without it, someone staying on their street was
+     asked to turn at each next corner, about 70 m ahead. It stops early where the street ends or bends into a turn, and
+     never carries on up a highway ramp. Replayed over 14 recorded city drives that did not follow the route, reroutes
+     with a first turn under 100 m away went from 19 to 1, and all reroutes from 47 to 39.
    - A reroute keeps the destination, mode, extra-time budget and calmer/fastest choice. The map replaces the line in
      place when it lands; the "Rerouting" card shows only when one takes longer than 0.6 s. While a fix is clearly off
      the line the marker shows the fix itself, not a point snapped to the route. The dashed leader runs from the
