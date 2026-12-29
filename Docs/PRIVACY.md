@@ -87,9 +87,12 @@ one is wrong and gets fixed.
 The app asks for your location once, the first time the home map shows.
 While the app is open it uses your location to start routes and time
 estimates from where you are, and, while guiding, to show where you are on
-the map and say the next turn. It stops when the app leaves the screen, except
-for a manual recording you started yourself (described above), which runs in the
-background until you stop it and shows iOS's blue location indicator. We get
+the map and say the next turn. When the app leaves the screen it stops, with two
+exceptions, and iOS shows its blue location indicator for both. Guidance you
+started goes on, so it can say the next turn while the phone is locked or another
+app is in front: until you arrive or end the trip, or until you have stayed in one
+place for 30 minutes. A manual recording you started yourself (described above)
+goes on until you stop it. We get
 location information only inside a report you send, or a trip log you send. Every report shows the
 corners near your start and destination and where along the route you flagged;
 **Exact locations** adds the exact points and your GPS position.

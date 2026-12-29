@@ -23,8 +23,8 @@ Screens: the "navigation" rows of the design canvas
    crossing", "Stop sign"), shown as the chip near the turn. Facts only, never
    "safe".
 5. **Location, minimal.** "When in use" permission, requested only when the user
-   taps Start, with a plain usage string. Version 1 guides in the foreground
-   only (screen kept awake); background guidance comes later. The app works fully
+   taps Start, with a plain usage string. Guidance keeps the screen awake, and goes on
+   by voice when the phone is locked or another app is in front (see "In the background"). The app works fully
    without the permission: browsing and comparing never ask.
 6. **Units follow the device locale** (feet/miles in the US) in both the
    banner and the voice.
@@ -67,6 +67,19 @@ Screens: the "navigation" rows of the design canvas
 8. **Testing:** Debug builds can replay a route with Ferrostar's simulated
    location provider (`--simulate-route`), which the UI tests use. Real-road
    feel needs the user's iPhone.
+
+## In the background
+
+Added 28 December 2026. Until then guidance stopped when the app left the screen; on a logged drive of 1 December that was
+about nine tenths of the trip.
+
+- **What goes on:** location, the steps, reroutes and the voice. When-In-Use permission is enough, because the updates start in
+  the foreground; iOS shows its blue location indicator. `UIBackgroundModes` has `location` for the fixes and `audio` for speech.
+- **Our own location source** (`GuidanceLocation`): Ferrostar's leaves iOS free to pause updates while the car stands still, and in
+  the background they would not come back.
+- **It rests by itself.** A trip left running in a parked car would use the battery and location all day. After 30 minutes within
+  100 m of one place in the background, following and voice stop until the app is opened (`BackgroundRest`). Arrival stops it at once, as before.
+- **The compass stays off** in the background; it only turns the marker and the map.
 
 ## Camera and heading while guiding
 
