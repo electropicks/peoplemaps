@@ -10,11 +10,12 @@ public struct StepCatchUp: Equatable, Sendable {
     public init() {}
 
     /// Whether to move the engine on by one step. `ends` is where each travelled step ends, in metres along the route; `step` is the engine's
-    /// current one; `along` and `off` place the fix on the route; `turn` is the angle between its course and the route there, when known.
+    /// current one; `along` and `off` place the fix on the route; `turn` is the angle between its course and the route there; without one it says
+    /// nothing, since a route that doubles back passes the same place twice.
     /// It takes two fixes in a row, then one step per fix until it has caught up (the engine takes one at a time), and never moves on
     /// to the arrival, which only reaching the destination does.
     public mutating func shouldAdvance(ends: [Double], step: Int, along: Double, off: Double, accuracy: Double, turn: Double?) -> Bool {
-        guard step >= 0, step < ends.count - 1, off <= RerouteGate.reachedMeters, accuracy >= 0, accuracy <= RerouteGate.worstAccuracy, (turn ?? 0) <= 45,
+        guard step >= 0, step < ends.count - 1, off <= RerouteGate.reachedMeters, accuracy >= 0, accuracy <= RerouteGate.worstAccuracy, let turn, turn <= 45,
               along > ends[step] + Self.pastMeters else { behind = 0; return false }
         behind += 1
         return behind >= 2

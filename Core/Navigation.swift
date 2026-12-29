@@ -53,10 +53,12 @@ public struct NavigationPlan: Sendable {
 
 extension NavigationPlan {
     /// The plan from where the user is on its first edge, `edgeMeters` long: a reroute on the move starts with the edge being
-    /// travelled, whose beginning is behind them. Unchanged when they are not beside that edge.
-    public func starting(at point: Coordinate, edgeMeters: Double) -> NavigationPlan {
+    /// travelled, whose beginning is behind them. Unchanged when they are not beside that edge or not
+    /// `heading` along it, as when the router found no street to carry on along and began at the nearest junction.
+    public func starting(at point: Coordinate, heading: Double, edgeMeters: Double) -> NavigationPlan {
         guard steps.count > 1, let first = steps.first, first.meters > 2,
-              let near = RouteLine.nearest(first.coordinates, to: point, toMeters: edgeMeters), near.meters <= 40 else { return self }
+              let near = RouteLine.nearest(first.coordinates, to: point, toMeters: edgeMeters), near.meters <= 40,
+              RerouteGate.angle(near.bearing, heading) <= 45 else { return self }
         // A metre is always left, so the step keeps a line to follow.
         let cut = min(near.along, edgeMeters, RouteLine.length(first.coordinates) - 1)
         guard cut > 0 else { return self }

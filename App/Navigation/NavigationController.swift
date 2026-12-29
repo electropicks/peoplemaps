@@ -392,7 +392,8 @@ final class NavigationController {
                 }
             }
             let travelled = plan.steps[stepIndex].meters - progress.distanceToNextManeuver
-            let heading = stepIndex == 0 && travelled < Self.setOffMeters && plan.steps.count > 1
+            // "Head north" is for setting off; a reroute on the move shows its first turn at once.
+            let heading = active?.startsHere != true && stepIndex == 0 && travelled < Self.setOffMeters && plan.steps.count > 1
             let shown = heading ? 0 : min(stepIndex + 1, plan.steps.count - 1)
             currentStep = plan.steps[shown]
             if stepIndex != loggedStep {
@@ -419,7 +420,7 @@ extension NavigationController {
         rawCoordinate = point
         DriveLogger.fix(raw)
         placed = near.map { near in
-            (near.along, near.meters, fix.accuracy, (fix.speed ?? 0) >= 3 ? fix.course.map { RerouteGate.angle($0, near.bearing) } : nil)
+            (near.along, near.meters, fix.accuracy, (fix.speed ?? 0) >= 1 ? fix.course.map { RerouteGate.angle($0, near.bearing) } : nil)
         }
         let reroute = gate.shouldReroute(fix) && rerouteTask == nil && !hasArrived
         if off || reroute { DriveLogger.event("off_route", ["meters": .num(fix.metersOffRoute), "accuracy": .num(fix.accuracy), "reroute": .bool(reroute)]) }
@@ -434,7 +435,8 @@ extension NavigationController {
         tripDraft?.departures.append(point)
         let notice = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.reroutingNoticeDelay))
-            if !Task.isCancelled { self?.isRerouting = true }
+            // Arriving or ending the trip clears the task, and then there is nothing to announce.
+            if !Task.isCancelled, let self, self.rerouteTask != nil { self.isRerouting = true }
         }
         // Kept only once the reroute lands: a failed one asked for no turn that could be passed up.
         var next = carryOn

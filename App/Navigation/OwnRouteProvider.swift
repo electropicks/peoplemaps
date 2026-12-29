@@ -42,7 +42,7 @@ final class OwnRouteProvider: CustomRouteProvider, @unchecked Sendable {
         let chosen = (preferCalmer ? comparison.calmer : nil) ?? comparison.fastest
         let whole = chosen.navigationPlan(mode: mode)
         // On the move the route begins with the edge being travelled: cut it at the fix, so spoken distances count from here.
-        let plan = heading == nil ? whole : whole.starting(at: here.coordinate, edgeMeters: chosen.edgeMeters.first ?? 0)
+        let plan = heading.map { whole.starting(at: here.coordinate, heading: $0, edgeMeters: chosen.edgeMeters.first ?? 0) } ?? whole
         var adapted = try FerrostarAdapter.convert(plan, destination: destination)
         adapted.startsHere = plan.meters < whole.meters
         adapted.startGap = comparison.originSnapMeters

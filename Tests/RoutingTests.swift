@@ -499,13 +499,15 @@ final class SeattleTests: XCTestCase {
         let base = try Self.router.compute(.init(origin: try place("way/1330250100"), destination: try place("way/50786465"), mode: .drive, extraMinutes: 0)).fastest
         let whole = base.navigationPlan(mode: .drive), length = base.edgeMeters[0]
         let at = try XCTUnwrap(RouteLine.split(base.coordinates, atMeters: length / 2).ahead.first)
-        let plan = whole.starting(at: at, edgeMeters: length)
+        let heading = try XCTUnwrap(RouteLine.nearest(base.coordinates, to: at, toMeters: length)).bearing
+        let plan = whole.starting(at: at, heading: heading, edgeMeters: length)
         XCTAssertLessThan(plan.steps[0].coordinates[0].distance(to: at), 2)
         XCTAssertEqual(whole.meters - plan.meters, length / 2, accuracy: 3)
         XCTAssertEqual(whole.steps[0].meters - plan.steps[0].meters, length / 2, accuracy: 3)
         XCTAssertLessThan(plan.seconds, whole.seconds)
         XCTAssertEqual(plan.steps.count, whole.steps.count)
-        XCTAssertEqual(whole.starting(at: Coordinate(lat: at.lat + 0.01, lon: at.lon), edgeMeters: length).meters, whole.meters, "Not beside the first edge: unchanged")
+        XCTAssertEqual(whole.starting(at: Coordinate(lat: at.lat + 0.01, lon: at.lon), heading: heading, edgeMeters: length).meters, whole.meters, "Not beside the first edge: unchanged")
+        XCTAssertEqual(whole.starting(at: at, heading: heading + 180, edgeMeters: length).meters, whole.meters, "Travelling the other way: unchanged")
     }
 
     func testARerouteCarriesStraightOnBeforeItsFirstTurn() throws {
