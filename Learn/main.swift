@@ -103,6 +103,8 @@ if let path = option("--criteria") {
     }
     if let bundled = try? StreetGraph.bundled() { graphs.append(LearnGraph(bundled)) }
 
+    let matchers = graphs.map(RoadMatcher.init)
+
     let store = Store(storeURL)
     let files = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? [])
         .filter { ($0.lastPathComponent.hasPrefix("trip-") || $0.lastPathComponent.hasPrefix("rec-")) && $0.pathExtension == "jsonl" }
@@ -123,14 +125,19 @@ if let path = option("--criteria") {
         if Extractors.all.allSatisfy({ e in done[e.name].map { $0.version == e.version && $0.criteria == criteria.version && $0.graph } ?? false }) { continue }
         guard let log = TripLog.read(url) else { unreadable += 1; continue }
         let trip = MatchedTrip(log, graphs: graphs, criteria: criteria)
-        let hasGraph = trip.edges.contains { $0 != nil }
+        // A recording has no route: it is read as the drives it matches, on the graph that covers most of it.
+        let drives = zip(graphs, matchers).map { graph, matcher in matcher.drives(in: log, criteria: criteria).map { MatchedTrip($0, graphs: [graph], criteria: criteria) } }
+            .max { a, b in a.reduce(0) { $0 + $1.fixes.count } < b.reduce(0) { $0 + $1.fixes.count } } ?? []
+        let hasGraph = trip.edges.contains { $0 != nil } || !drives.isEmpty
         store.query("INSERT OR REPLACE INTO trips VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [sha, log.name, log.header == nil ? "recording" : "trip", log.start, log.header?.mode.rawValue, log.contributor, log.dataVersion, hasGraph, trip.fixes.count])
         var ran = false
         for extractor in Extractors.all {
             if let d = done[extractor.name], d.version == extractor.version, d.criteria == criteria.version, d.graph == hasGraph { continue }
             store.query("DELETE FROM observations WHERE trip = ? AND extractor = ?", [sha, extractor.name])
-            for o in extractor.observations(from: trip, criteria: criteria) {
+            // Stops come from the whole recording, so those between drives are kept.
+            let sources = drives.isEmpty || extractor.name == "stop" ? [trip] : drives
+            for o in sources.flatMap({ extractor.observations(from: $0, criteria: criteria) }) {
                 guard let data = try? encoder.encode(o.values) else { continue }
                 store.query("INSERT INTO observations VALUES (?, ?, ?, ?)", [sha, extractor.name, o.t, String(decoding: data, as: UTF8.self)])
                 rows += 1
@@ -165,7 +172,8 @@ if let path = option("--criteria") {
     let store = Store(storeURL)
     var trips = 0, recordings = 0, days = Set<Int>(), withGraph = 0
     store.query("SELECT kind, start, has_graph FROM trips") { row in
-        if store.text(row, 0) == "trip" { trips += 1; withGraph += Int(sqlite3_column_int64(row, 2)) } else { recordings += 1 }
+        if store.text(row, 0) == "trip" { trips += 1 } else { recordings += 1 }
+        withGraph += Int(sqlite3_column_int64(row, 2))
         days.insert(Int(sqlite3_column_double(row, 1) / 86_400))
     }
     let few = criteria.minSamples
@@ -186,6 +194,17 @@ if let path = option("--criteria") {
     if whole.isEmpty { lines.append("  none yet") }
     out["wholeTrips"] = whole
 
+    lines += ["", "Every drive, recordings matched to roads included: time taken / time estimated for the roads driven"]
+    var drives: [[String: Any]] = []
+    for (mode, rows) in grouped(store.rows("drive_time"), by: { word($0, "mode") }) {
+        let taken = rows.reduce(0) { $0 + num($1, "seconds") }, estimated = rows.reduce(0) { $0 + num($1, "estimate") }
+        let km = rows.reduce(0) { $0 + num($1, "meters") } / 1000, spread = median(rows.map { abs(num($0, "seconds") / num($0, "estimate") - 1) })
+        drives.append(["mode": mode, "n": rows.count, "km": km, "ratio": taken / estimated, "medianAbsoluteError": spread])
+        lines.append("  \(mode.padding(toLength: 6, withPad: " ", startingAt: 0)) n=\(rows.count)  " + figure(rows.count, String(format: "%.1f km, ratio %.2f, median size of error %.0f%%", km, taken / estimated, spread * 100)))
+    }
+    if drives.isEmpty { lines.append("  none yet") }
+    out["drives"] = drives
+
     lines += ["", "Road segments driven end to end: time taken / time estimated, by kind of road"]
     var edges: [[String: Any]] = []
     for (key, rows) in grouped(store.rows("edge_time"), by: { "\(word($0, "mode")) \(word($0, "highway"))" }) {
@@ -198,14 +217,15 @@ if let path = option("--criteria") {
     if edges.isEmpty { lines.append("  none yet") }
     out["edges"] = edges
 
-    lines += ["", "Junctions: seconds lost on the approach (median), against what the time model charges"]
+    lines += ["", "Junctions: seconds lost on the approach (average, as the model charges one), against what the time model charges"]
     var junctions: [[String: Any]] = []
     for (key, rows) in grouped(store.rows("junction_delay"), by: { "\(word($0, "mode")) \(word($0, "control")) \(word($0, "movement"))" }) {
-        let lost = median(rows.map { num($0, "excess") }), model = median(rows.map { num($0, "estimate") })
-        junctions.append(["group": key, "n": rows.count, "medianLost": lost, "medianModel": model])
+        // An average: half the greens cost nothing, so a median would hide every red.
+        let lost = rows.reduce(0) { $0 + num($1, "excess") } / Double(rows.count), model = rows.reduce(0) { $0 + num($1, "estimate") } / Double(rows.count)
+        junctions.append(["group": key, "n": rows.count, "meanLost": lost, "meanModel": model])
         lines.append("  \(key.padding(toLength: 24, withPad: " ", startingAt: 0)) n=\(rows.count)  " + figure(rows.count, String(format: "lost %.1f s, model %.1f s", lost, model)))
     }
-    if junctions.isEmpty { lines.append(withGraph == 0 && trips > 0 ? "  none: no trip matched a graph given with --graph" : "  none yet") }
+    if junctions.isEmpty { lines.append(withGraph == 0 && trips + recordings > 0 ? "  none: nothing matched a graph given with --graph" : "  none yet") }
     out["junctions"] = junctions
 
     let stops = store.rows("stop").filter { !yes($0, "atEnd") }

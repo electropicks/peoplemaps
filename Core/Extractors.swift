@@ -6,7 +6,7 @@ import Foundation
 
 /// The rules for what counts, in one place (`Learn/criteria.json`). Every row records the version it was made under.
 public struct Criteria: Codable, Equatable, Sendable {
-    public var version = 1
+    public var version = 2
     /// A fix less certain than this many metres is ignored.
     public var maxAccuracyMeters = 50.0
     /// A longer gap between fixes (background, a tunnel) breaks a traversal and is not counted as standing.
@@ -21,6 +21,10 @@ public struct Criteria: Codable, Equatable, Sendable {
     public var minTripSeconds = 180.0
     /// The share of a trip's fixes that must lie on its route for its whole-trip time to be used.
     public var minMatchedShare = 0.8
+    /// A recording is a drive when its faster moments (the 90th percentile while moving) reach this many m/s.
+    public var minDriveSpeed = 6.0
+    /// How far back from a junction time lost is counted as waiting for it.
+    public var approachMeters = 150.0
     /// How many rows a group needs before the report prints a figure for it.
     public var minSamples = 20
 
@@ -33,7 +37,8 @@ public struct Criteria: Codable, Equatable, Sendable {
         maxGapSeconds = read(.maxGapSeconds, d.maxGapSeconds); stopSpeed = read(.stopSpeed, d.stopSpeed)
         matchLimitMeters = read(.matchLimitMeters, d.matchLimitMeters); minStopSeconds = read(.minStopSeconds, d.minStopSeconds)
         errandStopSeconds = read(.errandStopSeconds, d.errandStopSeconds); minTripSeconds = read(.minTripSeconds, d.minTripSeconds)
-        minMatchedShare = read(.minMatchedShare, d.minMatchedShare); minSamples = read(.minSamples, d.minSamples)
+        minMatchedShare = read(.minMatchedShare, d.minMatchedShare); minDriveSpeed = read(.minDriveSpeed, d.minDriveSpeed)
+        approachMeters = read(.approachMeters, d.approachMeters); minSamples = read(.minSamples, d.minSamples)
     }
 }
 
@@ -64,7 +69,7 @@ extension Extractor {
 }
 
 public enum Extractors {
-    public static let all: [any Extractor] = [TripETA(), EdgeTime(), JunctionDelay(), Stops()]
+    public static let all: [any Extractor] = [TripETA(), DriveTime(), EdgeTime(), JunctionDelay(), Stops()]
 }
 
 /// A graph the trips may have been routed on. A logged route fits it when every edge ID is that OSM way there.
@@ -133,10 +138,13 @@ public struct MatchedTrip: Sendable {
 
         var tracks = routes.map(Track.init)
         var placed: [(route: Int, at: Track.Point)?] = []
+        // A standing car's fixes wander back and forth: a small step back holds the place reached, so the wait stays on its edge.
+        var held: (route: Int, at: Track.Point)?
         for f in fixes {
             guard let r = timeline.lastIndex(where: { $0.since <= f.t }) ?? (timeline.isEmpty ? nil : 0),
                   let at = tracks[r].match(f.lat, f.lon, limit: criteria.matchLimitMeters) else { placed.append(nil); continue }
-            placed.append((r, at))
+            if let h = held, h.route == r, at.along < h.at.along, h.at.along - at.along <= Track.wander { placed.append(h) }
+            else { held = (r, at); placed.append((r, at)) }
         }
         matchedShare = n == 0 ? 0 : Double(placed.compactMap { $0 }.count) / Double(n)
 
@@ -192,7 +200,10 @@ struct Track {
     let segmentEdge: [Int]
     /// Metres from the start to each edge's end.
     let ends: [Double]
+    /// How far back along the route a fix may fall and still be GPS wander, not a car going back.
+    static let wander = 40.0
     private var last = 0
+    private var from: (lat: Double, lon: Double, along: Double)?
 
     init(_ route: DriveLog.RouteRecord) {
         let c = route.coordinates.filter { $0.count == 2 }
@@ -224,18 +235,26 @@ struct Track {
         return (((px - u * bx) * (px - u * bx) + (py - u * by) * (py - u * by)).squareRoot(), u)
     }
 
-    /// Where on the route a fix is: the nearest segment a little behind or ahead of the last match, else anywhere on the route.
+    /// Where on the route a fix is: near the last match, close to the fix and about as far along as it moved, so a route that passes
+    /// the same street twice does not jump ahead to the second pass; else the nearest point anywhere on the route.
     mutating func match(_ lat: Double, _ lon: Double, limit: Double) -> Point? {
         let n = min(segmentEdge.count, coordinates.count - 1)
         guard n > 0 else { return nil }
-        func best(_ range: Range<Int>) -> (i: Int, meters: Double, part: Double)? {
-            range.map { i -> (i: Int, meters: Double, part: Double) in let p = project(lat, lon, i); return (i, p.meters, p.part) }.min { $0.meters < $1.meters }
+        typealias Hit = (i: Int, meters: Double, part: Double)
+        let moved = from.map { Self.meters($0.lat, $0.lon, lat, lon) } ?? 0
+        func off(_ h: Hit) -> Double {
+            guard let from else { return h.meters }
+            let step = along[h.i] + h.part * (along[h.i + 1] - along[h.i]) - from.along
+            return h.meters + 0.3 * (step >= 0 ? max(0, step - moved * 1.5) : -step)
         }
-        var hit = best(max(0, last - 3)..<min(n, last + 80))
-        if (hit?.meters ?? .infinity) > limit { hit = best(0..<n) }
+        func hits(_ range: Range<Int>) -> [Hit] { range.map { i in let p = project(lat, lon, i); return (i, p.meters, p.part) } }
+        var hit = hits(max(0, last - 3)..<min(n, last + 80)).filter { $0.meters <= limit }.min { off($0) < off($1) }
+        if hit == nil { hit = hits(0..<n).min { $0.meters < $1.meters } }
         guard let hit, hit.meters <= limit else { return nil }
         last = hit.i
-        return Point(edge: segmentEdge[hit.i], along: along[hit.i] + hit.part * (along[hit.i + 1] - along[hit.i]))
+        let at = along[hit.i] + hit.part * (along[hit.i + 1] - along[hit.i])
+        from = (lat, lon, at)
+        return Point(edge: segmentEdge[hit.i], along: at)
     }
 }
 
@@ -248,7 +267,7 @@ public struct TripETA: Extractor {
     public let name = "trip_eta", version = 1
     public init() {}
     public func rows(from trip: MatchedTrip, criteria: Criteria) -> [[String: DriveLog.Value]] {
-        guard let header = trip.log.header, let route = trip.routes.first, let last = trip.fixes.last else { return [] }
+        guard let header = trip.log.header, header.startedWith != "driven", let route = trip.routes.first, let last = trip.fixes.last else { return [] }
         let arrived = trip.log.event("arrived")
         let actual = (arrived?.t ?? trip.log.event("end")?.t ?? last.t) - header.start
         let reroutes = trip.routes.count - 1
@@ -261,9 +280,40 @@ public struct TripETA: Extractor {
     }
 }
 
+/// One row per route followed: from the first edge boundary crossed to the last, how long it took against the estimate for the roads
+/// in between. Unlike `trip_eta` it needs no arrival, so a rerouted trip and a matched recording count too.
+public struct DriveTime: Extractor {
+    public let name = "drive_time", version = 1
+    public init() {}
+    public func rows(from trip: MatchedTrip, criteria: Criteria) -> [[String: DriveLog.Value]] {
+        guard let mode = trip.log.header?.mode, let graph = trip.graph else { return [] }
+        return trip.routes.indices.compactMap { r in
+            let mine = trip.traversals.filter { $0.route == r }
+            // A car that drove back along its route can finish behind where it began: there is no stretch to time.
+            guard let first = mine.first, let last = mine.last, first.edge <= last.edge, let edges = trip.edges[r]?[first.edge...last.edge] else { return nil }
+            let seconds = last.enter + last.seconds - first.enter
+            let errand = trip.stops.contains { !$0.atEnd && $0.seconds >= criteria.errandStopSeconds && $0.t >= first.enter && $0.t < first.enter + seconds }
+            guard seconds >= criteria.minTripSeconds, !errand else { return nil }
+            var road = 0.0, junctions = 0.0, meters = 0.0, previous: GraphEdge?
+            for e in edges {
+                road += StressModel.seconds(e, mode: mode); meters += e.meters
+                if let p = previous {
+                    let j = graph.router.junction(at: p.to, previous: p, next: e)
+                    junctions += StressModel.transitionSeconds(previous: p, next: e, turned: StressModel.isTurn(previous: p, next: e), junction: j, mode: mode)
+                }
+                previous = e
+            }
+            let stopped = mine.reduce(0) { $0 + $1.stopped }
+            return ["t": .number(first.enter), "mode": .string(mode.rawValue), "guided": .bool(trip.log.header?.startedWith != "driven"),
+                    "meters": number(meters), "seconds": number(seconds), "estimate": number(road + junctions), "junctions": number(junctions),
+                    "stopped": number(stopped)]
+        }
+    }
+}
+
 /// One row per edge driven end to end: the seconds it took against the seconds estimated for the edge alone.
 public struct EdgeTime: Extractor {
-    public let name = "edge_time", version = 1
+    public let name = "edge_time", version = 2
     public init() {}
     public func rows(from trip: MatchedTrip, criteria: Criteria) -> [[String: DriveLog.Value]] {
         guard let mode = trip.log.header?.mode else { return [] }
@@ -284,28 +334,38 @@ public struct EdgeTime: Extractor {
     }
 }
 
-/// One row per junction passed, for trips whose graph is at hand: the time lost on the approach against the delay the time
-/// model charges there today. The wait for a signal or a gap happens on the approach edge, so its excess over the edge's own
-/// estimate is what the junction cost.
+/// One row per junction with a control or a turn, for trips whose graph is at hand: the time lost on the approach against the delay
+/// the time model charges there today. A queue stands back from the line, over crosswalks and side streets that split the road into
+/// short edges, so the approach is the last `approachMeters` driven, but never past the junction before with a row of its own.
 public struct JunctionDelay: Extractor {
-    public let name = "junction_delay", version = 1
+    public let name = "junction_delay", version = 3
     public init() {}
     public func rows(from trip: MatchedTrip, criteria: Criteria) -> [[String: DriveLog.Value]] {
         guard let mode = trip.log.header?.mode, let graph = trip.graph else { return [] }
-        return trip.traversals.compactMap { t in
-            guard let edges = trip.edges[t.route], t.edge + 1 < edges.count, t.edge < trip.routes[t.route].edgeSeconds.count else { return nil }
+        var rows: [[String: DriveLog.Value]] = [], approach: [MatchedTrip.Traversal] = []
+        for t in trip.traversals {
+            let route = trip.routes[t.route]
+            // Only edges driven one after the other belong to one approach.
+            if let b = approach.last, b.route != t.route || b.edge + 1 != t.edge { approach = [] }
+            approach.append(t)
+            guard let edges = trip.edges[t.route], t.edge + 1 < edges.count, t.edge < route.edgeSeconds.count else { continue }
             let p = edges[t.edge], n = edges[t.edge + 1]
-            guard p.coordinates.count >= 2, n.coordinates.count >= 2 else { return nil }
-            let junction = graph.router.junction(at: p.to, previous: p, next: n)
-            guard junction.legs >= 3 || p.control != nil else { return nil }
-            let turned = StressModel.isTurn(previous: p, next: n)
+            guard p.coordinates.count >= 2, n.coordinates.count >= 2 else { continue }
+            let junction = graph.router.junction(at: p.to, previous: p, next: n), turned = StressModel.isTurn(previous: p, next: n)
+            guard p.control != nil || (turned && junction.legs >= 3) else { continue }
+            defer { approach = [] }
+            var lost = 0.0, stopped = 0.0, meters = 0.0
+            for a in approach.reversed() where meters < criteria.approachMeters {
+                lost += a.seconds - route.edgeSeconds[a.edge]; stopped += a.stopped; meters += route.edgeMeters[a.edge]
+            }
             let movement = !turned ? "through" : StressModel.angle(previous: p, next: n) > 0 ? "left" : "right"
             let estimate = StressModel.transitionSeconds(previous: p, next: n, turned: turned, junction: junction, mode: mode)
-            return ["t": .number(t.enter + t.seconds), "mode": .string(mode.rawValue), "node": .number(Double(graph.router.graph.nodes[p.to].osm)),
-                    "control": .string(p.control?.rawValue ?? "none"), "movement": .string(movement), "legs": .number(Double(junction.legs)),
-                    "approachClass": .string(p.roadClass?.rawValue ?? "other"), "estimate": number(estimate),
-                    "excess": number(t.seconds - trip.routes[t.route].edgeSeconds[t.edge], 2), "stopped": number(t.stopped, 2)]
+            rows.append(["t": .number(t.enter + t.seconds), "mode": .string(mode.rawValue), "node": .number(Double(graph.router.graph.nodes[p.to].osm)),
+                         "control": .string(p.control?.rawValue ?? "none"), "movement": .string(movement), "legs": .number(Double(junction.legs)),
+                         "approachClass": .string(p.roadClass?.rawValue ?? "other"), "estimate": number(estimate), "approach": number(meters),
+                         "excess": number(lost, 2), "stopped": number(stopped, 2)])
         }
+        return rows
     }
 }
 

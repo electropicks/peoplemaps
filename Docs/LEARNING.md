@@ -39,9 +39,10 @@ edge counts only when it was entered and left with no gap in the fixes, so the e
 
 | Extractor | One row is | Needs the graph |
 |---|---|---|
+| `drive_time` | A route followed, guided or matched from a recording: the seconds from the first edge boundary to the last against the estimate for the roads between | yes |
 | `trip_eta` | A guided trip: the estimate it started with and how long it took, with `usable` false after a reroute, an errand stop, an early end or too many fixes off the route | no |
 | `edge_time` | An edge driven end to end: metres, seconds taken, seconds estimated for the edge alone, seconds standing; with the graph also its road kind, limit and OSM end nodes | for the road kind |
-| `junction_delay` | A junction passed (three or more legs, or a control): its control, the movement (left, through, right), what the time model charges there today, and the seconds lost on the approach edge | yes |
+| `junction_delay` | A junction with a control, or turned at (three or more legs): its control, the movement (left, through, right), what the time model charges there today, and the seconds lost on the approach | yes |
 | `stop` | A stop of 20 s or more: where, how long, whether the trip ended there, whether it was long enough to be an errand | no |
 
 - **Adding one:** a type that conforms to `Extractor`, listed in `Extractors.all`. **Changing one:** bump its `version`; the
@@ -52,8 +53,16 @@ edge counts only when it was entered and left with no gap in the fixes, so the e
   `trip_eta`, `stop` and the plain part of `edge_time`, and is read again once the graph is there.
 - **Keys that outlive a data update.** Edge IDs change when the data is regenerated, so rows carry the OSM way ID and, with the
   graph, the OSM IDs of the edge's end nodes.
-- **What the junction number means.** A wait for a light or a gap happens on the approach, so the row's `excess` is the time on
-  the approach edge beyond the edge's own estimate. `estimate` is today's `StressModel.transitionSeconds`, not what the app
+- **Recordings.** A `rec-*` file has no route, so `RoadMatcher` (`Core/RoadMatch.swift`) cuts it into drives at stops of
+  `errandStopSeconds`, finds the most likely run of roads for each, and hands it on as a trip whose route is what was driven. Cars
+  only: a recording that never reaches `minDriveSpeed` is not matched. Roads outside every graph given are left out, so a
+  recording that leaves the city counts only for its part inside.
+- **Standing cars.** A waiting car's fixes wander. A step back of up to 40 m along the route holds the place already reached;
+  before version 2 of `edge_time` such an edge was dropped, which lost most of the edges with a wait on them.
+- **What the junction number means.** A queue stands back from the line, across crosswalks and side streets that split the road
+  into short edges, so the row's `excess` is the time beyond the edges' own estimates over the last `approachMeters`, never past
+  the controlled junction or turn before. The report averages it, because the model charges an average: most greens cost nothing,
+  so a median would hide the reds. `estimate` is today's `StressModel.transitionSeconds`, not what the app
   that made the trip charged. A car that stands a little past the corner, by GPS error, has its wait counted on the next edge.
 
 ## Criteria
@@ -71,6 +80,8 @@ the `version` it was made under, and `ingest` recomputes a trip when the version
 | `errandStopSeconds` | 300 | A stop this long is an errand; its trip's whole-trip time is not used |
 | `minTripSeconds` | 180 | A shorter trip's whole-trip time is not used |
 | `minMatchedShare` | 0.8 | Share of fixes that must be on the route for the whole-trip time to be used |
+| `minDriveSpeed` | 6 | m/s a recording's 90th percentile speed while moving must reach to be a drive |
+| `approachMeters` | 150 | How far before a junction lost time is counted as waiting for it |
 | `minSamples` | 20 | A report group with fewer rows shows its count only |
 
 ## Commands
@@ -90,12 +101,11 @@ a tester's request to remove their trips is met.
 ## The report
 
 Totals only: whole trips by mode (median error, and its median size), edges by mode and road kind (time taken over time
-estimated), junctions by mode, control and movement (median seconds lost against the model's), and stops. It never prints a
+estimated), drives (time taken over time estimated), junctions by mode, control and movement (average seconds lost against the model's), and stops. It never prints a
 street, a place or a time of travel, and a group under `minSamples` prints only its count. It is still the owner's own data:
 with one or two senders even a total describes identifiable people, so the report file stays on the Mac like the logs.
 
 ## Not built
 
 A learner that fits numbers, the gate a fitted set must pass, a parameter file the app reads, the routes offered at preview
-in the log, matching free recordings to the road graph, a reduced trip file for other testers, and per-person preferences.
-`rec-*` recordings are stored and get `stop` rows only.
+in the log, a reduced trip file for other testers, and per-person preferences.
