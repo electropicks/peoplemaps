@@ -18,6 +18,7 @@ macOS with Xcode only. In a cloud or Linux session, say so and leave the screens
 | Flag | Effect |
 |---|---|
 | `--ui-testing` | animations off, muted voice, isolated defaults |
+| `--speak-aloud` | debug builds on a simulator speak at volume 0; this turns the sound on (never with `--ui-testing`) |
 | `--simulate-route` | Start replays the route instead of using GPS |
 | `--fast-simulation` | replay at 40× |
 | `--hold-simulation` | with `--simulate-route`: the device stays at the first fix (stopped, no course) |

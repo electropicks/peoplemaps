@@ -19,6 +19,20 @@ final class GuidanceSpeaker: SpeechSynthesizer {
     static let rate: Float = 0.47
     static let preDelay: TimeInterval = 0.15
 
+    /// The simulator plays through the Mac's speakers, so there it speaks at volume 0 unless launched with `--speak-aloud`.
+    /// UI tests are always silent.
+    static let silent: Bool = {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        #if targetEnvironment(simulator)
+        if !arguments.contains("--speak-aloud") { return true }
+        #endif
+        return arguments.contains("--ui-testing")
+        #else
+        return false
+        #endif
+    }()
+
     init(synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()) {
         self.synthesizer = synthesizer
         let choice = GuidanceVoice.current().choice
@@ -34,9 +48,10 @@ final class GuidanceSpeaker: SpeechSynthesizer {
 
     func speak(_ utterance: AVSpeechUtterance) {
         let spoken = AVSpeechUtterance(string: SpokenText.normalize(utterance.speechString))
-        if choice == .systemSpokenContent { spoken.prefersAssistiveTechnologySettings = true } else { spoken.voice = voice }
+        if choice == .systemSpokenContent { spoken.prefersAssistiveTechnologySettings = !Self.silent } else { spoken.voice = voice }
         if choice != .systemSpokenContent { spoken.rate = Self.rate }
         spoken.preUtteranceDelay = Self.preDelay
+        if Self.silent { spoken.volume = 0 }
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         synthesizer.speak(spoken)
     }
