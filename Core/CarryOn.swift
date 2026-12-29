@@ -11,7 +11,7 @@ public struct CarryOn: Equatable, Sendable {
     static let reactionSeconds = 8.0
     static let minimumMeters = 80.0
     static let maximumMeters = 1_500.0
-    /// Metres past a route's first turn within which leaving it still counts as passing up that turn.
+    /// Metres either side of a route's first turn within which leaving the route counts as passing up that turn.
     static let passedMeters = 80.0
 
     /// First turns passed up in a row.
@@ -19,9 +19,10 @@ public struct CarryOn: Equatable, Sendable {
     public init() {}
 
     /// Metres to carry on for the reroute starting now. `travelled` is how far along the route being replaced the user got and
-    /// `firstTurn` where its first turn was. Never more than a quarter of the way left, so a close destination is not driven past.
-    public mutating func meters(speed: Double, travelled: Double, firstTurn: Double, toDestination: Double) -> Double {
-        passedUp = travelled <= firstTurn + Self.passedMeters ? passedUp + 1 : 0
+    /// `firstTurn` where its first turn was; leaving it well before that turn, or without having `reached` it, passes nothing up.
+    /// Never more than a quarter of the way left, so a close destination is not driven past.
+    public mutating func meters(speed: Double, travelled: Double, firstTurn: Double, reached: Bool = true, toDestination: Double) -> Double {
+        passedUp = reached && abs(travelled - firstTurn) <= Self.passedMeters ? passedUp + 1 : 0
         let base = max(Self.minimumMeters, speed * Self.reactionSeconds)
         return min(base * pow(2, Double(min(passedUp, 6))), Self.maximumMeters, toDestination / 4)
     }

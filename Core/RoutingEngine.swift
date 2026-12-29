@@ -233,9 +233,13 @@ public final class NativeRouter: RouteComputing, Sendable {
     /// Searches trading time against stress; each extra weight finds another point on the time/stress curve.
     static let weights = [0.25, 0.5, 1, 2, 4, 8]
 
+    /// Edges whose first node can be out of reach of a 400 m look around a point beside them: freeways, bridges.
+    private let longEdges: [Int]
+
     public init(graph: StreetGraph, limits: SearchLimits = .standard) {
         self.graph = graph
         self.limits = limits
+        longEdges = graph.edges.indices.filter { graph.edges[$0].meters > 360 }
         let nodeCount = graph.nodes.count
         let out = Adjacency(nodes: nodeCount, edges: graph.edges, node: \.from)
         let inc = Adjacency(nodes: nodeCount, edges: graph.edges, node: \.to)
@@ -324,21 +328,22 @@ public final class NativeRouter: RouteComputing, Sendable {
         guard graph.coverage.contains(request.destination.coordinate) else { throw RoutingError.outsideCoverage }
         // A stop can snap to a stretch that only a banned turn leads into or out of. On noConnection, try the next nearest usable
         // nodes (within the same 400 m), a few at most, nearest pairs first.
-        let starts = try snapCandidates(request.origin, mode: request.mode, departing: true, limit: snapLimit)
         let ends = try snapCandidates(request.destination, mode: request.mode, departing: false, limit: snapLimit)
-        let pairs = starts.indices.flatMap { i in ends.indices.map { (i, $0) } }.sorted { ($0.0 + $0.1, $0.0) < ($1.0 + $1.1, $1.0) }
-        guard starts[0].node != ends[0].node else { throw RoutingError.samePlace }
         // On the move: carry on along the street being travelled. If nothing leads on from it, route from the nearest node as usual.
         if let heading = request.heading, request.mode != .walk, let lead = leadEdge(at: request.origin.coordinate, heading: heading, mode: request.mode) {
             let onward = carryOn(from: lead.edge, at: request.origin.coordinate, meters: request.carryOnMeters, mode: request.mode, stoppingAt: Set(ends.map(\.node)))
             for path in onward.count > 1 ? [onward, [lead.edge]] : [onward] {
                 let from = Int(edgeTo[path.last!])
-                for end in ends where end.node != from {
+                // A path that already ends at the destination is the whole route.
+                for end in ends {
                     do { return try compute(request, start: (from, lead.distance), end: end, lead: path, cancel: cancel) }
                     catch RoutingError.noConnection { try cancel.check() }
                 }
             }
         }
+        let starts = try snapCandidates(request.origin, mode: request.mode, departing: true, limit: snapLimit)
+        let pairs = starts.indices.flatMap { i in ends.indices.map { (i, $0) } }.sorted { ($0.0 + $0.1, $0.0) < ($1.0 + $1.1, $1.0) }
+        guard starts[0].node != ends[0].node else { throw RoutingError.samePlace }
         for (i, j) in pairs where starts[i].node != ends[j].node {
             do { return try compute(request, start: starts[i], end: ends[j], cancel: cancel) }
             catch RoutingError.noConnection { try cancel.check() }
@@ -351,17 +356,16 @@ public final class NativeRouter: RouteComputing, Sendable {
     func leadEdge(at point: Coordinate, heading: Double, mode: TravelMode) -> (edge: Int, distance: Double)? {
         guard let connected = connectedNodes[mode] else { return nil }
         var best: (edge: Int, distance: Double)?
-        grid.forEachNode(within: 400, of: point) { n in
-            let away = point.distance(to: nodePoints[n])
-            guard away <= 400 else { return }
-            for k in outgoing.row(n) {
-                let id = Int(k)
-                guard modeBits[id] & mode.bit != 0, connected[Int(edgeTo[id])], graph.edges[id].meters + 30 >= away,
-                      let near = RouteLine.nearest(graph.edges[id].coordinates, to: point), near.meters <= 30,
-                      RerouteGate.angle(near.bearing, heading) <= 45 else { continue }
-                if best == nil || (near.meters, id) < (best!.distance, best!.edge) { best = (id, near.meters) }
-            }
+        func consider(_ id: Int) {
+            // Within 30 m of an edge, its two ends are together no farther than its length and 60 m.
+            guard modeBits[id] & mode.bit != 0, connected[Int(edgeTo[id])],
+                  point.distance(to: nodePoints[Int(edgeFrom[id])]) + point.distance(to: nodePoints[Int(edgeTo[id])]) <= graph.edges[id].meters + 65,
+                  let near = RouteLine.nearest(graph.edges[id].coordinates, to: point), near.meters <= 30,
+                  RerouteGate.angle(near.bearing, heading) <= 45 else { return }
+            if best == nil || (near.meters, id) < (best!.distance, best!.edge) { best = (id, near.meters) }
         }
+        grid.forEachNode(within: 400, of: point) { n in for k in outgoing.row(n) { consider(Int(k)) } }
+        longEdges.forEach(consider)
         return best
     }
 

@@ -66,10 +66,10 @@ public struct RerouteGate: Sendable {
     public func threshold(accuracy: Double) -> Double { baseMeters + max(0, accuracy) }
 
     /// A route was handed to the engine: at the start, or the result of a reroute. `startGap` is how far the route's
-    /// first coordinate was from where it was asked for, when known.
-    public mutating func routeInstalled(at time: Date, startGap: Double? = nil) {
+    /// first coordinate was from where it was asked for, when known. `onRoute`: it begins on the street being travelled, where the user is.
+    public mutating func routeInstalled(at time: Date, startGap: Double? = nil, onRoute: Bool = false) {
         installed = time; self.startGap = startGap
-        reached = false; offRun = 0; courseRun = 0; awayRun = 0; closest = .infinity; notCloser = 0; last = nil
+        reached = onRoute; offRun = 0; courseRun = 0; awayRun = 0; closest = .infinity; notCloser = 0; last = nil
     }
 
     /// A reroute found no route: wait an interval before asking again.

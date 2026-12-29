@@ -95,6 +95,11 @@ final class NavigationController {
     @ObservationIgnored private var known: [UUID: AdaptedRoute] = [:]
     @ObservationIgnored private var gate = RerouteGate(mode: .drive)
     @ObservationIgnored private var carryOn = CarryOn()
+    @ObservationIgnored private var catchUp = StepCatchUp()
+    /// Where each travelled step of the route ends, in metres along it.
+    @ObservationIgnored private var stepEnds: [Double] = []
+    /// The latest raw fix placed on the route, until it has been checked against the engine's step.
+    @ObservationIgnored private var placed: (along: Double, off: Double, accuracy: Double, turn: Double?)?
     @ObservationIgnored private var provider: OwnRouteProvider?
     @ObservationIgnored private var rerouteTask: Task<Void, Never>?
     /// The time of the last fix the gate was shown, so a state published twice for one fix counts once.
@@ -257,6 +262,7 @@ final class NavigationController {
     private func arrive() {
         guard !arrivalHandled else { return }
         arrivalHandled = true
+        rerouteTask?.cancel(); rerouteTask = nil; isRerouting = false
         AppEvents.shared.log(.navigation, "arrived", ["reroutes": Double(rerouteCount)])
         DriveLogger.event("arrived", ["reroutes": .num(rerouteCount), "spoken": .text(destination.map { "You've arrived at \($0.shortName)" })])
         finishTrip(.arrived)
@@ -329,8 +335,10 @@ final class NavigationController {
         }
         loggedStep = -1
         active = adapted
-        gate.routeInstalled(at: Date(), startGap: adapted.startGap)
-        hasReachedRoute = false
+        gate.routeInstalled(at: Date(), startGap: adapted.startGap, onRoute: adapted.startsHere)
+        hasReachedRoute = adapted.startsHere; catchUp = StepCatchUp(); placed = nil
+        var end = 0.0
+        stepEnds = adapted.plan.steps.dropLast().map { end += RouteLine.length($0.coordinates); return end }
         routeGeometry = adapted.route.geometry.map { Coordinate(lat: $0.lat, lon: $0.lng) }
         routeMeters = RouteLine.length(routeGeometry)
         travelledMeters = 0
@@ -376,6 +384,13 @@ final class NavigationController {
             travelledMeters = min(routeMeters, max(travelledMeters, routeMeters - progress.distanceRemaining))
             remainingSeconds = progress.durationRemaining
             stepIndex = min(max(0, plan.steps.count - remaining.count), plan.steps.count - 1)
+            if let fix = placed {
+                placed = nil
+                if catchUp.shouldAdvance(ends: stepEnds, step: stepIndex, along: fix.along, off: fix.off, accuracy: fix.accuracy, turn: fix.turn) {
+                    DriveLogger.event("step_catch_up", ["stepIndex": .num(stepIndex)])
+                    core?.advanceToNextStep()
+                }
+            }
             let travelled = plan.steps[stepIndex].meters - progress.distanceToNextManeuver
             let heading = stepIndex == 0 && travelled < Self.setOffMeters && plan.steps.count > 1
             let shown = heading ? 0 : min(stepIndex + 1, plan.steps.count - 1)
@@ -403,6 +418,9 @@ extension NavigationController {
         judged = raw.timestamp
         rawCoordinate = point
         DriveLogger.fix(raw)
+        placed = near.map { near in
+            (near.along, near.meters, fix.accuracy, (fix.speed ?? 0) >= 3 ? fix.course.map { RerouteGate.angle($0, near.bearing) } : nil)
+        }
         let reroute = gate.shouldReroute(fix) && rerouteTask == nil && !hasArrived
         if off || reroute { DriveLogger.event("off_route", ["meters": .num(fix.metersOffRoute), "accuracy": .num(fix.accuracy), "reroute": .bool(reroute)]) }
         if reroute { self.reroute(from: raw, at: point) }
@@ -418,15 +436,20 @@ extension NavigationController {
             try? await Task.sleep(for: .seconds(Self.reroutingNoticeDelay))
             if !Task.isCancelled { self?.isRerouting = true }
         }
-        let onward = carryOn.meters(speed: raw.speed?.value ?? 0, travelled: travelledMeters, firstTurn: active?.plan.steps.first?.meters ?? 0,
-                                    toDestination: point.distance(to: provider.destination.coordinate))
+        // Kept only once the reroute lands: a failed one asked for no turn that could be passed up.
+        var next = carryOn
+        let onward = next.meters(speed: raw.speed?.value ?? 0, travelled: travelledMeters, firstTurn: active?.plan.steps.first?.meters ?? 0,
+                                 reached: gate.hasReachedRoute, toDestination: point.distance(to: provider.destination.coordinate))
         rerouteTask = Task { [weak self] in
             let adapted = try? await provider.adapted(from: raw, carryOnMeters: onward)
             notice.cancel()
-            guard let self, self.core === core, !Task.isCancelled else { return }
+            guard let self, self.core === core, !Task.isCancelled, !self.hasArrived else { return }
             self.rerouteTask = nil; self.isRerouting = false
             guard let adapted, (try? core.startNavigation(route: adapted.route)) != nil else { self.gate.rerouteFailed(at: Date()); return }
+            self.carryOn = next
             self.install(adapted)
+            // Starting a route turns location on; in the background it stays off until the app is back.
+            if self.paused { self.location?.stopUpdating() }
         }
     }
 }

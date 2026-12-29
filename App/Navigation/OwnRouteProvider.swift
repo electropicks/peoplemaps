@@ -40,7 +40,11 @@ final class OwnRouteProvider: CustomRouteProvider, @unchecked Sendable {
         // Throws `RoutingError.noConnection` when no street is within 400 m, so the old route stays.
         let comparison = try await router.compare(RouteRequest(origin: here, destination: destination, mode: mode, extraMinutes: extraMinutes, preferences: preferences, heading: heading, carryOnMeters: carryOnMeters))
         let chosen = (preferCalmer ? comparison.calmer : nil) ?? comparison.fastest
-        var adapted = try FerrostarAdapter.convert(chosen.navigationPlan(mode: mode), destination: destination)
+        let whole = chosen.navigationPlan(mode: mode)
+        // On the move the route begins with the edge being travelled: cut it at the fix, so spoken distances count from here.
+        let plan = heading == nil ? whole : whole.starting(at: here.coordinate, edgeMeters: chosen.edgeMeters.first ?? 0)
+        var adapted = try FerrostarAdapter.convert(plan, destination: destination)
+        adapted.startsHere = plan.meters < whole.meters
         adapted.startGap = comparison.originSnapMeters
         if recordRoutes {
             let calm = CalmScore(stress: chosen.metrics.stress, tripSeconds: comparison.fastest.metrics.seconds, mode: mode)

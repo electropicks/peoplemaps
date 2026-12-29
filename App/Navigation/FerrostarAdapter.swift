@@ -11,6 +11,8 @@ struct AdaptedRoute: @unchecked Sendable {
     var record: DriveLog.RouteRecord?
     /// Metres from where the route was asked for to its first coordinate; nil when it was not asked for from a fix.
     var startGap: Double?
+    /// The route begins on the street being travelled, where the user is: a reroute on the move.
+    var startsHere = false
     /// Parallel to `plan.steps`: the calm note of the maneuver that begins each step.
     var calmNotes: [String?] { plan.steps.map(\.calmNote) }
 }

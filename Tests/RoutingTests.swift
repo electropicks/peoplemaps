@@ -462,6 +462,52 @@ final class SeattleTests: XCTestCase {
         XCTAssertNil(Self.router.leadEdge(at: here.coordinate, heading: along + 90, mode: .drive))
     }
 
+    func testARerouteOnTheDestinationsOwnBlockEndsThere() throws {
+        var checked = 0
+        for edge in Self.graph.edges where edge.meters > 80 && edge.meters < 200 && edge.modes.contains(.drive) && !edge.isHighway {
+            // Named by its own node, so the block being driven ends exactly at the nearest place to stop.
+            let end = Self.graph.nodes[edge.to].coordinate
+            let door = Place(id: "door", name: "Door", lat: end.lat, lon: end.lon, category: "gps")
+            guard let at = RouteLine.split(edge.coordinates, atMeters: edge.meters / 3).ahead.first,
+                  let heading = RouteLine.nearest(edge.coordinates, to: at)?.bearing,
+                  Self.router.leadEdge(at: at, heading: heading, mode: .drive)?.edge == edge.id,
+                  try Self.router.snapCandidates(door, mode: .drive, departing: false).first?.node == edge.to else { continue }
+            let here = Place(id: "current-location", name: "Current location", lat: at.lat, lon: at.lon, category: "gps")
+            for carryOn in [0, 80.0] {
+                let c = try Self.router.compute(.init(origin: here, destination: door, mode: .drive, extraMinutes: 5, heading: heading, carryOnMeters: carryOn))
+                XCTAssertEqual(c.fastest.edgeIDs, [edge.id])
+                XCTAssertNil(c.calmer)
+            }
+            checked += 1
+            if checked == 5 { break }
+        }
+        XCTAssertEqual(checked, 5)
+    }
+
+    func testARerouteFarIntoALongRoadStaysOnIt() throws {
+        // More than 400 m past the road's first node, where a look around the car does not reach it.
+        let edge = try XCTUnwrap(Self.graph.edges.first { e in
+            e.meters > 700 && e.modes.contains(.drive) && Self.router.leadEdge(at: e.coordinates[0], heading: RouteLine.bearing(e.coordinates[0], e.coordinates[1]), mode: .drive) != nil
+        })
+        let at = try XCTUnwrap(RouteLine.split(edge.coordinates, atMeters: edge.meters * 0.8).ahead.first)
+        XCTAssertGreaterThan(at.distance(to: edge.coordinates[0]), 400)
+        let heading = try XCTUnwrap(RouteLine.nearest(edge.coordinates, to: at)).bearing
+        XCTAssertEqual(Self.router.leadEdge(at: at, heading: heading, mode: .drive)?.edge, edge.id)
+    }
+
+    func testThePlanOfARerouteOnTheMoveStartsAtTheCar() throws {
+        let base = try Self.router.compute(.init(origin: try place("way/1330250100"), destination: try place("way/50786465"), mode: .drive, extraMinutes: 0)).fastest
+        let whole = base.navigationPlan(mode: .drive), length = base.edgeMeters[0]
+        let at = try XCTUnwrap(RouteLine.split(base.coordinates, atMeters: length / 2).ahead.first)
+        let plan = whole.starting(at: at, edgeMeters: length)
+        XCTAssertLessThan(plan.steps[0].coordinates[0].distance(to: at), 2)
+        XCTAssertEqual(whole.meters - plan.meters, length / 2, accuracy: 3)
+        XCTAssertEqual(whole.steps[0].meters - plan.steps[0].meters, length / 2, accuracy: 3)
+        XCTAssertLessThan(plan.seconds, whole.seconds)
+        XCTAssertEqual(plan.steps.count, whole.steps.count)
+        XCTAssertEqual(whole.starting(at: Coordinate(lat: at.lat + 0.01, lon: at.lon), edgeMeters: length).meters, whole.meters, "Not beside the first edge: unchanged")
+    }
+
     func testARerouteCarriesStraightOnBeforeItsFirstTurn() throws {
         let gasWorks = try place("way/50786465")
         // A block some route turns off at the end of, though the street goes on.

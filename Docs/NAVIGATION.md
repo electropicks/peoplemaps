@@ -62,6 +62,8 @@ Screens: the "navigation" rows of the design canvas
    - Why: on a 2 December 2026 drive the first route was asked for from a 160 m fix and began 67 m from the car; the
      earlier gate (50 m plus accuracy plus a second of travel, three fixes, and for a route not yet reached twice the
      gap in travel) took 60 s to replace it.
+   A reroute on the move starts at the car, not at the beginning of its block, so spoken distances count from there. A route whose road already ends at the destination ends there. A failed reroute, or leaving a route well before its first turn, does not lengthen the carry-on distance.
+   The engine moves to the next step only on a sharp fix near a step's end. `StepCatchUp` moves it on when two fixes in a row are on the route more than 30 m past that end.
 8. **Testing:** Debug builds can replay a route with Ferrostar's simulated
    location provider (`--simulate-route`), which the UI tests use. Real-road
    feel needs the user's iPhone.
