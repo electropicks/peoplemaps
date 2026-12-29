@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "maxAccuracyMeters": 50,
   "maxGapSeconds": 30,
   "stopSpeed": 0.5,
@@ -8,5 +8,7 @@
   "errandStopSeconds": 300,
   "minTripSeconds": 180,
   "minMatchedShare": 0.8,
+  "minDriveSpeed": 6,
+  "approachMeters": 150,
   "minSamples": 20
 }
