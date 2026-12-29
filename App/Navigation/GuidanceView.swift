@@ -128,23 +128,26 @@ struct GuidanceOverlay: View {
             let width = min(cardWidth, geo.size.width * 0.4)
             GlassEffectContainer(spacing: 8) {
                 HStack(alignment: .top, spacing: 0) {
-                    ScrollView {
-                        ZStack(alignment: .top) {
-                            if navigator.hasArrived {
-                                arrivalContent.padding(16).transition(.opacity)
-                            } else {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    ZStack(alignment: .top) {
-                                        if navigator.isRerouting { reroutingContent.transition(.opacity) } else { turnContent.transition(.opacity) }
+                    VStack(spacing: 0) {
+                        ScrollView {
+                            ZStack(alignment: .top) {
+                                if navigator.hasArrived {
+                                    arrivalContent.padding(16).transition(.opacity)
+                                } else {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        ZStack(alignment: .top) {
+                                            if navigator.isRerouting { reroutingContent.transition(.opacity) } else { turnContent.transition(.opacity) }
+                                        }
+                                        if !navigator.isRerouting, let note = navigator.calmNote { chip(note, onGlass: true).id(note).padding(.horizontal, 16).padding(.top, 10).transition(.opacity) }
+                                        tripContent.padding(16)
                                     }
-                                    if !navigator.isRerouting, let note = navigator.calmNote { chip(note, onGlass: true).id(note).padding(.horizontal, 16).padding(.top, 10).transition(.opacity) }
-                                    tripContent.padding(16)
+                                    .transition(.opacity)
                                 }
-                                .transition(.opacity)
                             }
                         }
+                        .scrollBounceBehavior(.basedOnSize)
+                        if navigator.hasArrived { doneButton.padding([.horizontal, .bottom], 16).padding(.top, 8).transition(.opacity) }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                     .frame(width: width)
                     .frame(maxHeight: geo.size.height + geo.safeAreaInsets.bottom - 24)
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -445,18 +448,15 @@ struct GuidanceOverlay: View {
     // MARK: Arrival
 
     private var arrivalSheet: some View {
-        // Past the available height (large text) the card scrolls and Done stays pinned under it.
-        // The tip sits outside the choice: TipKit shows it a moment after the card is laid out, and it must not change which form fits.
+        // Past the available height (large text) the summary scrolls. Done comes last: the card is anchored to the bottom and TipKit
+        // shows the tip a moment after the card is laid out, so anything above the tip moves up just as it is about to be tapped.
         VStack(spacing: 16) {
             ViewThatFits(in: .vertical) {
                 arrivalContent
-                VStack(spacing: 12) {
-                    ScrollView { arrivalBody(done: false).accessibilityElement(children: .contain).accessibilityIdentifier("arrival-card") }
-                        .scrollBounceBehavior(.basedOnSize)
-                    doneButton
-                }
+                ScrollView { arrivalContent }.scrollBounceBehavior(.basedOnSize)
             }
             VoiceUpgradeTip.Card()
+            doneButton
         }
         .padding(16)
         .floatingSurface(in: RoundedRectangle(cornerRadius: 28, style: .continuous), veil: .light)
@@ -465,10 +465,10 @@ struct GuidanceOverlay: View {
     }
 
     private var arrivalContent: some View {
-        arrivalBody(done: true).accessibilityElement(children: .contain).accessibilityIdentifier("arrival-card")
+        arrivalBody.accessibilityElement(children: .contain).accessibilityIdentifier("arrival-card")
     }
 
-    private func arrivalBody(done: Bool) -> some View {
+    private var arrivalBody: some View {
         let name = navigator.destination?.shortName ?? "your destination"
         let minutes = NavigationFormat.minutes(navigator.tripSeconds)
         let summary = "\(NavigationFormat.distance(navigator.tripMeters)) · \(minutes) min · \(navigator.calmerRoute ? "Calmer route" : "Fastest route")"
@@ -513,7 +513,6 @@ struct GuidanceOverlay: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }.buttonStyle(.plain).foregroundStyle(.primary).accessibilityIdentifier("add-words")
             }
-            if done { doneButton }
             Text("Times are estimates. No live traffic.").font(.footnote).foregroundStyle(Self.onGlass).padding(.horizontal, 4)
         }
     }

@@ -33,7 +33,28 @@ final class LayoutUITests: PeoplemapsUITestCase {
         let summary = app.staticTexts["arrival-summary"]
         XCTAssertTrue(summary.label.contains("route"), summary.label)
         XCTAssertLessThanOrEqual(summary.frame.maxY, window.maxY)
+        // The tip arrives a moment after the card. Done sits under it, so it is not pushed away from a finger on its way down.
+        let tip = app.descendants(matching: .any)["voice-tip"]
+        XCTAssertTrue(tip.waitForExistence(timeout: 5), "No voice tip: is a better voice installed on this simulator?")
+        XCTAssertGreaterThanOrEqual(done.frame.minY, tip.frame.maxY - 1, "The voice tip pushes Done up")
         capture("arrival-ax5", app: app)
+        done.tap()
+        XCTAssertTrue(app.buttons["search-field"].waitForExistence(timeout: 10))
+    }
+    /// Turned sideways after arriving, Done stays on screen under the scrolling summary.
+    @MainActor func testArrivalInLandscapeKeepsDoneOnScreen() {
+        let app = launch(simulateRoute: true, fast: true)
+        app.buttons["start-navigation"].tap()
+        XCTAssertTrue(app.staticTexts["guidance-arrived"].waitForExistence(timeout: 150), "Never arrived")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let done = app.buttons["done-navigation"]
+        let settled = NSPredicate { _, _ in
+            let window = app.windows.firstMatch.frame
+            return window.width > window.height && done.exists && done.isHittable && done.frame.maxY <= window.maxY
+        }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10), .completed, "Done is off screen in landscape: \(done.frame)")
+        capture("arrival-landscape", app: app)
         done.tap()
         XCTAssertTrue(app.buttons["search-field"].waitForExistence(timeout: 10))
     }
