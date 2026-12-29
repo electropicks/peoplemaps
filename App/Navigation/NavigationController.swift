@@ -94,7 +94,10 @@ final class NavigationController {
     @ObservationIgnored private var active: AdaptedRoute?
     @ObservationIgnored private var location: LocationProviding?
     @ObservationIgnored private var observer: SpokenInstructionObserver?
+    /// Not following: a trip left standing in the background (`BackgroundRest`), until the app is opened again.
     private var paused = false
+    /// Set while the app is in the background, where guidance goes on by voice.
+    @ObservationIgnored private var rest: BackgroundRest?
     @ObservationIgnored private var arrivalHandled = false
     /// Routes handed to Ferrostar, by token, so a reroute's plan can be found when the engine switches to it.
     @ObservationIgnored private var known: [UUID: AdaptedRoute] = [:]
@@ -114,6 +117,8 @@ final class NavigationController {
 
     /// Last instruction the engine asked to be spoken, recorded even when muted. Read by the UI-test probe only.
     private(set) var lastSpoken = ""
+    /// Fixes followed while the app was in the background. Read by the UI-test probe only.
+    @ObservationIgnored private(set) var backgroundFixes = 0
     private(set) var keepingAwake = false
     /// The last few spoken lines with the time each was said, for problem reports.
     @ObservationIgnored private(set) var spokenLog: [(text: String, at: Date)] = []
@@ -192,10 +197,10 @@ final class NavigationController {
             } else { try? sim.setSimulatedRoute(adapted.route, resampleDistance: max(1, adapted.plan.meters / max(1, adapted.plan.seconds))) }
             location = sim
         } else {
-            location = CoreLocationProvider(activityType: Self.activity(request.mode), allowBackgroundLocationUpdates: false)
+            location = GuidanceLocation(activity: Self.activity(request.mode))
         }
         #else
-        location = CoreLocationProvider(activityType: Self.activity(request.mode), allowBackgroundLocationUpdates: false)
+        location = GuidanceLocation(activity: Self.activity(request.mode))
         #endif
 
         self.location = location
@@ -211,7 +216,7 @@ final class NavigationController {
         tripNotes = Self.notes(comparison, calmer: usingCalmer)
         tripCost = Self.cost(comparison, calmer: usingCalmer)
         hasArrived = false; isRerouting = false; isActive = true; rerouteCount = 0; blender = HeadingBlender(holdsCourse: request.mode == .drive); refreshHeading()
-        arrivalHandled = false; paused = false; lastSpoken = ""; spokenLog = []; tripID = UUID()
+        arrivalHandled = false; paused = false; rest = nil; backgroundFixes = 0; lastSpoken = ""; spokenLog = []; tripID = UUID()
         tripDraft = UsageLogger.Draft(comparison: comparison, started: usingCalmer ? .calmer : .fastest)
         loggedStep = -1; loggedSpoken = ""
         DriveLogger.startTrip(comparison, calmer: usingCalmer)
@@ -245,20 +250,27 @@ final class NavigationController {
         if let observer, observer.isMuted != muted { observer.toggleMute(); DriveLogger.event("mute", ["muted": .bool(muted)]) }
     }
 
-    /// Version 1 guides in the foreground only: in the background nothing is said and location updates stop.
-    func pause() {
-        guard isActive, !paused else { return }
-        paused = true
+    /// The app left the screen: guidance goes on by voice, until the trip stands still for long (`BackgroundRest`).
+    func enterBackground() {
+        guard isActive, rest == nil else { return }
+        rest = BackgroundRest()
         DriveLogger.event("background")
-        observer?.stopAndClearQueue()
-        location?.stopUpdating()
     }
 
-    func resume() {
-        guard isActive, paused else { return }
-        paused = false
+    func enterForeground() {
+        guard isActive, rest != nil else { return }
+        rest = nil
         DriveLogger.event("foreground")
+        guard paused else { return }
+        paused = false
         if !hasArrived { location?.startUpdating() }
+    }
+
+    private func pause() {
+        paused = true
+        DriveLogger.event("rested")
+        observer?.stopAndClearQueue()
+        location?.stopUpdating()
     }
 
     private func keepAwake(_ on: Bool) { UIApplication.shared.isIdleTimerDisabled = on; keepingAwake = on }
@@ -305,7 +317,7 @@ final class NavigationController {
         location?.stopUpdating()
         observer?.stopAndClearQueue()
         keepAwake(false)
-        core = nil; location = nil; observer = nil; paused = false; arrivalHandled = false
+        core = nil; location = nil; observer = nil; paused = false; rest = nil; arrivalHandled = false
         active = nil; known = [:]
         isActive = false; hasArrived = false; isRerouting = false
         currentStep = nil; thenStep = nil; tripNotes = []; tripCost = nil; coordinate = nil; course = nil; speed = nil; heading = nil; isMoving = false; blender = HeadingBlender()
@@ -430,6 +442,8 @@ extension NavigationController {
         judged = raw.timestamp
         rawCoordinate = point
         DriveLogger.fix(raw)
+        if rest != nil { backgroundFixes += 1 }
+        if !paused, rest?.shouldRest(point, at: Date()) == true { pause() }
         placed = near.map { near in
             (near.along, near.meters, fix.accuracy, (fix.speed ?? 0) >= 1 ? fix.course.map { RerouteGate.angle($0, near.bearing) } : nil)
         }
@@ -461,7 +475,7 @@ extension NavigationController {
             guard let adapted, (try? core.startNavigation(route: adapted.route)) != nil else { self.gate.rerouteFailed(at: Date()); return }
             self.carryOn = next
             self.install(adapted)
-            // Starting a route turns location on; in the background it stays off until the app is back.
+            // Starting a route turns location on; a trip at rest stays off until the app is back.
             if self.paused { self.location?.stopUpdating() }
         }
     }

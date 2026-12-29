@@ -114,6 +114,7 @@ struct NavigationDebugProbe: View {
         let map = MapDebug.shared
         VStack(spacing: 0) {
             probe("debug-last-spoken", navigator.lastSpoken)
+            probe("debug-background-fixes", "\(navigator.backgroundFixes)")
             probe("debug-idle-disabled", idle ? "1" : "0")
             probe("debug-nav-state", state)
             probe("debug-route", routeStart)
