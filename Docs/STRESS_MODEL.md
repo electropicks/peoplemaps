@@ -105,6 +105,17 @@ price isn't known offline.
 | Yield | 3 | |
 | Unsigned cross street when leaving a local street (4 or more legs) | 3 | The residential grid mostly has no signs; you slow to look, and to yield to the right |
 | Turn (over 35° onto another way) | 5 | Slowing through the corner |
+| Left turn at a signal | +25 | 45 in all: a wait for the arrow or a gap on top of the red |
+
+**Lefts at signals.** Added 28 December 2026, from logged Seattle drives read by `peoplemaps-learn` (one driver, 11 recordings, November and
+December). 26 lefts at signals lost 49 s each on average (90% range 37 to 61) where the model charged 20. Rights at signals lost
+22 (17 of them) and going straight 12 (233), close to what the model charges, so those numbers stay. 18 lefts with no control lost
+about 3 s, so nothing was added there; a driver takes those where they are easy, so they say little about a left across a busy road.
+
+On 200 seeded sample trips in the Seattle fixture, drive only (walk and bike do not change): the fastest route changes on 81, its lefts at signals fall from
+1.06 to 0.52 a trip, and its time estimate rises by 2.6% in the middle case and 13% at the 95th percentile. It trades some of
+those lefts for lefts without a light, so its stress rises from 606 to 674 on average. The calmer route, which avoids them, is offered on 174 trips
+instead of 168.
 
 **Why this table.** The first model had the same shape but double-counted.
 Its class table (motorway 70, trunk 50, primary 35, secondary 32, tertiary 28,

@@ -197,11 +197,11 @@
   },
   {
     "calmer" : {
-      "count" : 78,
-      "edges" : "c953251c5a57aba8",
-      "meters" : 2326.85,
-      "seconds" : 361.361086,
-      "stress" : 397.7845
+      "count" : 64,
+      "edges" : "bdedcaff8ce9f6fa",
+      "meters" : 2512.43,
+      "seconds" : 364.60281,
+      "stress" : 411.2746
     },
     "candidates" : 3,
     "fastest" : {
@@ -213,11 +213,11 @@
     },
     "key" : "way\/445746567>node\/10935410391 drive 5 default",
     "reasons" : [
-      "2 fewer left turns across traffic without a signal",
-      "2 fewer right turns into arterial traffic without a signal",
-      "0.3 mi less on residential streets",
-      "Tradeoff: 3 more left turns at signals",
-      "Tradeoff: 4 more traffic signals"
+      "1 fewer left turn across traffic without a signal",
+      "1 fewer right turn into arterial traffic without a signal",
+      "1 fewer yield",
+      "Tradeoff: 2 more traffic signals",
+      "Tradeoff: 1 more left turn at a signal"
     ]
   },
   {
@@ -317,10 +317,10 @@
       "count" : 173,
       "edges" : "9ee0b30b43f06f2b",
       "meters" : 4408.56,
-      "seconds" : 553.545141,
+      "seconds" : 578.545141,
       "stress" : 171.2861
     },
-    "candidates" : 4,
+    "candidates" : 3,
     "fastest" : {
       "count" : 110,
       "edges" : "c90980dc89976a95",
@@ -415,11 +415,11 @@
   {
     "candidates" : 1,
     "fastest" : {
-      "count" : 111,
-      "edges" : "bbdf44bd599cc69e",
-      "meters" : 3348.28,
-      "seconds" : 505.295365,
-      "stress" : 531.4766
+      "count" : 122,
+      "edges" : "bc10ce2317e8cf8a",
+      "meters" : 3633.46,
+      "seconds" : 583.3057,
+      "stress" : 637.1847
     },
     "key" : "way\/486896126>way\/445746567 drive 0 default",
     "reasons" : [
@@ -428,27 +428,27 @@
   },
   {
     "calmer" : {
-      "count" : 124,
-      "edges" : "a334ca8c59afb9e3",
-      "meters" : 3382.02,
-      "seconds" : 549.408778,
-      "stress" : 337.3723
+      "count" : 131,
+      "edges" : "8428d606b15e4c15",
+      "meters" : 3463.49,
+      "seconds" : 701.698506,
+      "stress" : 331.3723
     },
     "candidates" : 3,
     "fastest" : {
-      "count" : 111,
-      "edges" : "bbdf44bd599cc69e",
-      "meters" : 3348.28,
-      "seconds" : 505.295365,
-      "stress" : 531.4766
+      "count" : 122,
+      "edges" : "bc10ce2317e8cf8a",
+      "meters" : 3633.46,
+      "seconds" : 583.3057,
+      "stress" : 637.1847
     },
     "key" : "way\/486896126>way\/445746567 drive 5 default",
     "reasons" : [
-      "1 fewer left turn across traffic without a signal",
-      "0.8 mi less on residential streets",
-      "3 fewer turns from one side street onto another",
-      "Tradeoff: 6 more traffic signals",
-      "Tradeoff: 2 more left turns at signals"
+      "2 fewer left turns across traffic without a signal",
+      "1.0 mi less on residential streets",
+      "4 fewer turns from one side street onto another",
+      "Tradeoff: 9 more traffic signals",
+      "Tradeoff: 3 more left turns at signals"
     ]
   },
   {
@@ -530,11 +530,11 @@
   {
     "candidates" : 1,
     "fastest" : {
-      "count" : 98,
-      "edges" : "9797a4833c650930",
-      "meters" : 2907.18,
-      "seconds" : 375.668456,
-      "stress" : 440.4968
+      "count" : 97,
+      "edges" : "afa30e65caa0cd5",
+      "meters" : 2908.28,
+      "seconds" : 375.826011,
+      "stress" : 741.1409
     },
     "key" : "way\/38655779>node\/1957956607 drive 0 default",
     "reasons" : [
@@ -551,17 +551,17 @@
     },
     "candidates" : 2,
     "fastest" : {
-      "count" : 98,
-      "edges" : "9797a4833c650930",
-      "meters" : 2907.18,
-      "seconds" : 375.668456,
-      "stress" : 440.4968
+      "count" : 97,
+      "edges" : "afa30e65caa0cd5",
+      "meters" : 2908.28,
+      "seconds" : 375.826011,
+      "stress" : 741.1409
     },
     "key" : "way\/38655779>node\/1957956607 drive 5 default",
     "reasons" : [
-      "2 fewer left turns across traffic without a signal",
+      "4 fewer left turns across traffic without a signal",
       "2 fewer stop signs",
-      "1 fewer left turn at a signal",
+      "2 fewer turns",
       "Tradeoff: 1 more right turn into arterial traffic without a signal",
       "Tradeoff: 1 more turn from one side street onto another"
     ]
@@ -665,7 +665,7 @@
       "seconds" : 414.207006,
       "stress" : 273.0113
     },
-    "candidates" : 3,
+    "candidates" : 2,
     "fastest" : {
       "count" : 92,
       "edges" : "6ae4aa0de5f91616",
@@ -778,7 +778,7 @@
       "count" : 79,
       "edges" : "1aa2a6a7e003e39e",
       "meters" : 2819.56,
-      "seconds" : 378.592072,
+      "seconds" : 403.592072,
       "stress" : 142
     },
     "candidates" : 3,
@@ -894,7 +894,7 @@
       "count" : 65,
       "edges" : "fa996709599050c4",
       "meters" : 2226.06,
-      "seconds" : 319.182176,
+      "seconds" : 369.182176,
       "stress" : 164
     },
     "candidates" : 2,
@@ -1009,10 +1009,10 @@
       "count" : 125,
       "edges" : "89713f60d3cc53e3",
       "meters" : 4582.67,
-      "seconds" : 532.796662,
+      "seconds" : 557.796662,
       "stress" : 214.0773
     },
-    "candidates" : 3,
+    "candidates" : 4,
     "fastest" : {
       "count" : 90,
       "edges" : "2b80bd204d6cc52d",
@@ -1110,11 +1110,11 @@
   {
     "candidates" : 1,
     "fastest" : {
-      "count" : 71,
-      "edges" : "945b507965b470de",
-      "meters" : 1888.84,
-      "seconds" : 293.68401,
-      "stress" : 510.1659
+      "count" : 75,
+      "edges" : "8e7b2045a7e7b6fd",
+      "meters" : 1896.68,
+      "seconds" : 294.553552,
+      "stress" : 643.0735
     },
     "key" : "way\/51805187>way\/160544280 drive 0 default",
     "reasons" : [
@@ -1129,21 +1129,21 @@
       "seconds" : 328.146609,
       "stress" : 405.8703
     },
-    "candidates" : 3,
+    "candidates" : 4,
     "fastest" : {
-      "count" : 71,
-      "edges" : "945b507965b470de",
-      "meters" : 1888.84,
-      "seconds" : 293.68401,
-      "stress" : 510.1659
+      "count" : 75,
+      "edges" : "8e7b2045a7e7b6fd",
+      "meters" : 1896.68,
+      "seconds" : 294.553552,
+      "stress" : 643.0735
     },
     "key" : "way\/51805187>way\/160544280 drive 5 default",
     "reasons" : [
-      "4 fewer turns from one side street onto another",
-      "4 fewer turns",
-      "1 fewer left turn at a signal",
-      "Tradeoff: 1 more stop sign",
-      "Tradeoff: 1 more traffic signal"
+      "1 fewer left turn across traffic without a signal",
+      "6 fewer turns from one side street onto another",
+      "6 fewer turns",
+      "Tradeoff: 2 more traffic signals",
+      "Tradeoff: 1 more stop sign"
     ]
   },
   {
@@ -1226,11 +1226,11 @@
   {
     "candidates" : 1,
     "fastest" : {
-      "count" : 90,
-      "edges" : "e558bad3e72954fd",
-      "meters" : 2325.07,
-      "seconds" : 412.63265,
-      "stress" : 409.1352
+      "count" : 74,
+      "edges" : "958e8293850cc5bf",
+      "meters" : 2181.13,
+      "seconds" : 453.161954,
+      "stress" : 329
     },
     "key" : "relation\/907023>node\/4243744790 drive 0 default",
     "reasons" : [
@@ -1238,28 +1238,17 @@
     ]
   },
   {
-    "calmer" : {
-      "count" : 73,
-      "edges" : "1a3241207358231c",
-      "meters" : 2157.86,
-      "seconds" : 415.671126,
-      "stress" : 329
-    },
-    "candidates" : 3,
+    "candidates" : 1,
     "fastest" : {
-      "count" : 90,
-      "edges" : "e558bad3e72954fd",
-      "meters" : 2325.07,
-      "seconds" : 412.63265,
-      "stress" : 409.1352
+      "count" : 74,
+      "edges" : "958e8293850cc5bf",
+      "meters" : 2181.13,
+      "seconds" : 453.161954,
+      "stress" : 329
     },
     "key" : "relation\/907023>node\/4243744790 drive 5 default",
     "reasons" : [
-      "2 fewer intersections of five or more streets",
-      "4 fewer turns",
-      "2 fewer left turns at signals",
-      "Tradeoff: 4 more stop-and-go stops",
-      "Tradeoff: 2 more traffic signals"
+      "By our estimates, every search found this route."
     ]
   },
   {
@@ -1345,7 +1334,7 @@
       "count" : 104,
       "edges" : "7eab069cb6996a66",
       "meters" : 2691.31,
-      "seconds" : 484.31244,
+      "seconds" : 509.31244,
       "stress" : 387.9573
     },
     "key" : "node\/1158397939>way\/40833028 drive 0 default",
@@ -1359,7 +1348,7 @@
       "count" : 104,
       "edges" : "7eab069cb6996a66",
       "meters" : 2691.31,
-      "seconds" : 484.31244,
+      "seconds" : 509.31244,
       "stress" : 387.9573
     },
     "key" : "node\/1158397939>way\/40833028 drive 5 default",
@@ -1464,10 +1453,10 @@
       "count" : 83,
       "edges" : "5820b23f6d646336",
       "meters" : 2821.07,
-      "seconds" : 372.449311,
+      "seconds" : 397.449311,
       "stress" : 163.6414
     },
-    "candidates" : 3,
+    "candidates" : 2,
     "fastest" : {
       "count" : 71,
       "edges" : "513b79b320796f08",
@@ -1566,7 +1555,7 @@
       "count" : 69,
       "edges" : "cfb912be62d7eff7",
       "meters" : 2204.54,
-      "seconds" : 301.765099,
+      "seconds" : 326.765099,
       "stress" : 454.6211
     },
     "key" : "node\/1630958088>node\/10861762926 drive 0 default",
@@ -1579,7 +1568,7 @@
       "count" : 88,
       "edges" : "af20220367d23994",
       "meters" : 2120.01,
-      "seconds" : 348.867215,
+      "seconds" : 373.867215,
       "stress" : 208
     },
     "candidates" : 3,
@@ -1587,7 +1576,7 @@
       "count" : 69,
       "edges" : "cfb912be62d7eff7",
       "meters" : 2204.54,
-      "seconds" : 301.765099,
+      "seconds" : 326.765099,
       "stress" : 454.6211
     },
     "key" : "node\/1630958088>node\/10861762926 drive 5 default",
@@ -1675,11 +1664,11 @@
   {
     "candidates" : 1,
     "fastest" : {
-      "count" : 193,
-      "edges" : "8633c0fea20079fd",
-      "meters" : 5447.32,
-      "seconds" : 690.995079,
-      "stress" : 628.4638
+      "count" : 192,
+      "edges" : "896a0c0f8deca65b",
+      "meters" : 5515.32,
+      "seconds" : 708.06675,
+      "stress" : 750.47
     },
     "key" : "relation\/1047789>node\/2140460393 drive 0 default",
     "reasons" : [
@@ -1691,24 +1680,24 @@
       "count" : 260,
       "edges" : "63c730c41c6625bf",
       "meters" : 7915.37,
-      "seconds" : 830.047468,
+      "seconds" : 880.047468,
       "stress" : 293.5361
     },
     "candidates" : 5,
     "fastest" : {
-      "count" : 193,
-      "edges" : "8633c0fea20079fd",
-      "meters" : 5447.32,
-      "seconds" : 690.995079,
-      "stress" : 628.4638
+      "count" : 192,
+      "edges" : "896a0c0f8deca65b",
+      "meters" : 5515.32,
+      "seconds" : 708.06675,
+      "stress" : 750.47
     },
     "key" : "relation\/1047789>node\/2140460393 drive 5 default",
     "reasons" : [
-      "3 fewer left turns across traffic without a signal",
+      "4 fewer left turns across traffic without a signal",
       "3 fewer stop-and-go stops",
       "1 fewer traffic signal",
       "Tradeoff: 1 more intersection of five or more streets",
-      "Tradeoff: 1 more highway merge"
+      "Tradeoff: 2 more left turns at signals"
     ]
   },
   {
@@ -1795,7 +1784,7 @@
       "count" : 130,
       "edges" : "64889e98f27fd8ea",
       "meters" : 7310.27,
-      "seconds" : 757.150882,
+      "seconds" : 782.150882,
       "stress" : 876.3056
     },
     "key" : "way\/234054122>node\/1995793592 drive 0 default",
@@ -1808,7 +1797,7 @@
       "count" : 228,
       "edges" : "3fe829d2fed0c363",
       "meters" : 8316.96,
-      "seconds" : 975.226915,
+      "seconds" : 1025.226915,
       "stress" : 519.1993
     },
     "candidates" : 3,
@@ -1816,7 +1805,7 @@
       "count" : 130,
       "edges" : "64889e98f27fd8ea",
       "meters" : 7310.27,
-      "seconds" : 757.150882,
+      "seconds" : 782.150882,
       "stress" : 876.3056
     },
     "key" : "way\/234054122>node\/1995793592 drive 5 default",
@@ -1943,7 +1932,7 @@
       "count" : 64,
       "edges" : "bdedcaff8ce9f6fa",
       "meters" : 2512.43,
-      "seconds" : 339.60281,
+      "seconds" : 364.60281,
       "stress" : 411.2746
     },
     "candidates" : 2,
@@ -2017,7 +2006,7 @@
       "count" : 173,
       "edges" : "9ee0b30b43f06f2b",
       "meters" : 4408.56,
-      "seconds" : 553.545141,
+      "seconds" : 578.545141,
       "stress" : 171.2861
     },
     "candidates" : 3,
@@ -2080,24 +2069,24 @@
       "count" : 131,
       "edges" : "8428d606b15e4c15",
       "meters" : 3463.49,
-      "seconds" : 576.698506,
+      "seconds" : 701.698506,
       "stress" : 331.3723
     },
     "candidates" : 4,
     "fastest" : {
-      "count" : 111,
-      "edges" : "bbdf44bd599cc69e",
-      "meters" : 3348.28,
-      "seconds" : 505.295365,
-      "stress" : 531.4766
+      "count" : 122,
+      "edges" : "bc10ce2317e8cf8a",
+      "meters" : 3633.46,
+      "seconds" : 583.3057,
+      "stress" : 637.1847
     },
     "key" : "way\/486896126>way\/445746567 drive 5 streets+lefts avoid",
     "reasons" : [
-      "1 fewer left turn across traffic without a signal",
-      "0.8 mi less on residential streets",
-      "3 fewer turns from one side street onto another",
-      "Tradeoff: 8 more traffic signals",
-      "Tradeoff: 3 more stop-and-go stops"
+      "2 fewer left turns across traffic without a signal",
+      "1.0 mi less on residential streets",
+      "4 fewer turns from one side street onto another",
+      "Tradeoff: 3 more left turns at signals",
+      "Tradeoff: 9 more traffic signals"
     ]
   },
   {
@@ -2155,20 +2144,20 @@
       "count" : 260,
       "edges" : "63c730c41c6625bf",
       "meters" : 7915.37,
-      "seconds" : 830.047468,
+      "seconds" : 880.047468,
       "stress" : 293.5361
     },
     "candidates" : 4,
     "fastest" : {
-      "count" : 193,
-      "edges" : "8633c0fea20079fd",
-      "meters" : 5447.32,
-      "seconds" : 690.995079,
-      "stress" : 628.4638
+      "count" : 192,
+      "edges" : "896a0c0f8deca65b",
+      "meters" : 5515.32,
+      "seconds" : 708.06675,
+      "stress" : 750.47
     },
     "key" : "relation\/1047789>node\/2140460393 drive 5 hills+lights avoid",
     "reasons" : [
-      "3 fewer left turns across traffic without a signal",
+      "4 fewer left turns across traffic without a signal",
       "1 fewer traffic signal",
       "3 fewer stop-and-go stops",
       "Tradeoff: 1 more all-way stop",
