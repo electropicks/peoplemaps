@@ -10,7 +10,9 @@ import PeoplemapsCore
 /// a stale one rather than queueing behind it.
 final class GuidanceSpeaker: SpeechSynthesizer {
     private let synthesizer: AVSpeechSynthesizer
-    private let choice: VoiceChoice
+    /// The user's Read & Speak voice and rate win, but the system applies them only while an assistive technology is running;
+    /// `voice` and `rate` are what it uses otherwise.
+    private let prefersUserSettings: Bool
     /// Looked up once. The lookup waits on the speech service, and `speak` runs on Swift's shared threads: a lookup for every
     /// instruction, with the service slow to answer, held them all and stalled the rest of the app.
     private let voice: AVSpeechSynthesisVoice?
@@ -35,9 +37,8 @@ final class GuidanceSpeaker: SpeechSynthesizer {
 
     init(synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()) {
         self.synthesizer = synthesizer
-        let choice = GuidanceVoice.current().choice
-        self.choice = choice
-        switch choice {
+        prefersUserSettings = GuidanceVoice.usesAssistiveSettings
+        switch GuidanceVoice.best() {
         case .systemSpokenContent: voice = nil
         case let .voice(id): voice = AVSpeechSynthesisVoice(identifier: id)
         case .systemDefault: voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
@@ -48,8 +49,8 @@ final class GuidanceSpeaker: SpeechSynthesizer {
 
     func speak(_ utterance: AVSpeechUtterance) {
         let spoken = AVSpeechUtterance(string: SpokenText.normalize(utterance.speechString))
-        if choice == .systemSpokenContent { spoken.prefersAssistiveTechnologySettings = !Self.silent } else { spoken.voice = voice }
-        if choice != .systemSpokenContent { spoken.rate = Self.rate }
+        spoken.voice = voice; spoken.rate = Self.rate
+        spoken.prefersAssistiveTechnologySettings = prefersUserSettings && !Self.silent
         spoken.preUtteranceDelay = Self.preDelay
         if Self.silent { spoken.volume = 0 }
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
@@ -68,28 +69,31 @@ enum GuidanceVoice {
         }
     }
 
-    /// The user relies on Spoken Content when VoiceOver, Speak Screen or Speak Selection is on.
+    /// The user relies on Read & Speak settings when VoiceOver, Speak Screen or Speak Selection is on.
     static var usesAssistiveSettings: Bool {
         UIAccessibility.isVoiceOverRunning || UIAccessibility.isSpeakScreenEnabled || UIAccessibility.isSpeakSelectionEnabled
     }
 
-    static func current() -> (choice: VoiceChoice, suggestUpgrade: Bool) {
-        let voices = candidates(), language = AVSpeechSynthesisVoice.currentLanguageCode(), assistive = usesAssistiveSettings
-        return (VoiceChoice.pick(from: voices, language: language, usesAssistiveSettings: assistive),
-                VoiceChoice.shouldSuggestUpgrade(from: voices, language: language, usesAssistiveSettings: assistive))
+    /// The best installed voice, whatever the accessibility settings.
+    static func best() -> VoiceChoice {
+        VoiceChoice.pick(from: candidates(), language: AVSpeechSynthesisVoice.currentLanguageCode(), usesAssistiveSettings: false)
+    }
+
+    static var suggestUpgrade: Bool {
+        VoiceChoice.shouldSuggestUpgrade(from: candidates(), language: AVSpeechSynthesisVoice.currentLanguageCode(), usesAssistiveSettings: usesAssistiveSettings)
     }
 }
 
 /// One-time tip on the arrival card, never while driving. Closing it is permanent (TipKit's datastore).
 struct VoiceUpgradeTip: Tip {
     var title: Text { Text("For a more natural voice") }
-    var message: Text? { Text("Download an Enhanced or Premium voice in Settings › Accessibility › Spoken Content › Voices.") }
+    var message: Text? { Text("Download an Enhanced or Premium voice in Settings › Accessibility › Read & Speak › Voices.") }
     var image: Image? { Image(systemName: "waveform") }
 
     /// Shown only when a better voice could be downloaded, and never to someone who dismissed the tip before it moved to TipKit.
     struct Card: View {
         @AppStorage("voiceTipDismissed", store: ExploreView.voiceStore) private var dismissedBefore = false
-        private let suggest = GuidanceVoice.current().suggestUpgrade
+        private let suggest = GuidanceVoice.suggestUpgrade
 
         var body: some View {
             if suggest && !dismissedBefore { TipView(VoiceUpgradeTip()).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("voice-tip") }
