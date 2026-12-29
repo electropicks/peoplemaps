@@ -324,7 +324,10 @@ final class StressModelTests: XCTestCase {
         var signal = Fixture.northbound; signal.control = .signal
         let plain = Junction(legs: 4), straight = StressModel.transitionSeconds(previous: signal, next: Fixture.continueNorth, turned: false, junction: plain, mode: .drive)
         XCTAssertEqual(straight, 15)
-        XCTAssertEqual(StressModel.transitionSeconds(previous: signal, next: Fixture.westArterial, turned: true, junction: plain, mode: .drive), 20)
+        XCTAssertEqual(StressModel.transitionSeconds(previous: signal, next: Fixture.westArterial, turned: true, junction: plain, mode: .drive), 45, "a left at a light")
+        XCTAssertEqual(StressModel.transitionSeconds(previous: signal, next: Fixture.eastArterial, turned: true, junction: plain, mode: .drive), 20, "a right at a light")
+        XCTAssertEqual(StressModel.transitionSeconds(previous: Fixture.northbound, next: Fixture.westArterial, turned: true, junction: Junction(legs: 3), mode: .drive), 5,
+                       "only a light holds a left")
         for (control, seconds) in [(TrafficControl.stop, 8.0), (.allstop, 10), (.yield, 3)] {
             var controlled = Fixture.northbound; controlled.control = control
             XCTAssertEqual(StressModel.transitionSeconds(previous: controlled, next: Fixture.continueNorth, turned: false, junction: plain, mode: .drive), seconds,

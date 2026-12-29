@@ -197,6 +197,9 @@ public enum StressModel {
 
     static let sideStreetTurnSeconds = 12.0
 
+    /// What a left turn at a signal takes beyond a right one. Measured on logged Seattle drives (`Docs/STRESS_MODEL.md`).
+    static let signalLeftSeconds = 25.0
+
     static func transitionSeconds(previous p: GraphEdge, next n: GraphEdge, turned: Bool, junction j: Junction, mode: TravelMode) -> Double {
         switch mode {
         case .drive:
@@ -205,7 +208,9 @@ public enum StressModel {
             // a local street at an unsigned cross street means slowing to look: the residential grid mostly has no signs.
             let control: Double = switch p.control { case .signal: 15; case .allstop: 10; case .stop: 8; case .yield: 3; case nil: 0 }
             let unsigned: Double = p.control == nil && j.legs >= 4 && (p.roadClass ?? .local) == .local ? 3 : 0
-            return control + unsigned + (turned ? 5 : 0)
+            // A left at a light waits for its arrow or for a gap on top of the red.
+            let left: Double = turned && p.control == .signal && angle(previous: p, next: n) > 0 ? signalLeftSeconds : 0
+            return control + unsigned + (turned ? 5 : 0) + left
         case .bike:
             let control: Double = switch p.control { case .signal: 8; case .stop, .allstop: 3; case .yield: 1; case nil: 0 }
             return control + (turned ? 2 : 0)
