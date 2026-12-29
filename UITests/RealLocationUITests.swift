@@ -138,6 +138,24 @@ final class RealLocationUITests: PeoplemapsUITestCase {
         XCTAssertEqual(instruction.label, before)
         XCTAssertEqual(probe(app, "debug-idle-disabled"), "1")
     }
+    /// The phone locked or another app in front: guidance follows the car and moves on to later turns.
+    @MainActor func testGuidanceGoesOnInTheBackground() {
+        let app = launchReal()
+        startGuidanceReal(app)
+        let line = routePoints(app)
+        XCTAssertGreaterThan(line.count, 3, "Route readout missing")
+        let first = app.staticTexts["guidance-instruction"].label
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        for (point, course) in Self.samples(line, step: 20, limit: 600) { setDevice(point, course: course); Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertEqual(app.state, .runningBackground, "suspended while guiding")
+        app.activate()
+        XCTAssertTrue(app.staticTexts["guidance-instruction"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(Int(probe(app, "debug-background-fixes")) ?? 0, 10, "The route was not followed in the background")
+        XCTAssertNotEqual(app.staticTexts["guidance-instruction"].label, first)
+        XCTAssertEqual(probe(app, "debug-nav-state"), "guiding")
+        XCTAssertEqual(probe(app, "debug-reroute-count"), "0")
+    }
     /// Locate is always shown; when it can't centre, it says why instead of doing nothing.
     @MainActor func testLocateExplainsWhenItCannotCentre() {
         var app = launchHome()

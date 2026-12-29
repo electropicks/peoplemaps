@@ -81,7 +81,7 @@ router or data.
   Missing tags are disclosed as unknown, never treated as facts.
 - Whole-route factors (stop-and-go clusters, short highway hops, cut-throughs)
   are scored on candidates but don't steer the search.
-- Guidance is foreground-only. It is being tested on the owner's phone; there is
+- Guidance is being tested on the owner's phone; there is
   no TestFlight or App Store build yet.
 
 ## Repository guide

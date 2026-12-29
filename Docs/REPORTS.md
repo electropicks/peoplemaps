@@ -974,7 +974,7 @@ of the start and destination and a 550 m cell for a marked moment, as in 2.2. "W
     - `event`, with a name and values: `device` (thermal state and low power, at the start and when either changes),
       `maneuver` (step reached, with the instruction), `off_route` (metres, whether it started a reroute), `reroute` (the
       new route in full), `spoken` (the line the voice was given, and whether muted), `mute`, `overview`, `background`,
-      `foreground`, `arrived`, `flag` (the Flag button was tapped), `start_failed` and `end` (reason, length, fix count). Long stops are not detected live; the
+      `foreground`, `rested` (guidance stopped by itself after 30 minutes in one place in the background), `arrived`, `flag` (the Flag button was tapped), `start_failed` and `end` (reason, length, fix count). Long stops are not detected live; the
       report script finds them from the fixes.
     - **Length rule**: a trip that ends in under `DriveLog.minimumTripSeconds` (3 minutes) is deleted when it ends. Route
       switching does not happen in guidance, so it is logged only in app use (`route_selected`).
@@ -986,7 +986,7 @@ of the start and destination and a 550 m cell for a marked moment, as in 2.2. "W
     guidance (left of the map buttons in landscape). It uses the existing When-In-Use permission flow, never Always.
     - **Background**: the recorder has its own `CLLocationManager` (best accuracy, no distance filter, `.otherNavigation`,
       no automatic pausing, `allowsBackgroundLocationUpdates`, `showsBackgroundLocationIndicator`) and `App/Info.plist`
-      declares `UIBackgroundModes: location`. A recording started in the foreground keeps writing fixes after the app is
+      declares `UIBackgroundModes: location` (shared with guidance, which also needs `audio` to speak). A recording started in the foreground keeps writing fixes after the app is
       in the background, with iOS's blue location indicator showing, until the user stops it. If guidance starts too, both
       write their own fixes; nothing is deduplicated. It cannot be started from the background and is not resumed.
     - **File** `rec-<UTC start>.jsonl` in `drive-log.d`: `header` (start, app version and build, data version,

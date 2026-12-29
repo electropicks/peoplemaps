@@ -267,8 +267,8 @@ struct ExploreView: View {
         }
         .onChange(of: model.stop) { if screen == .search, model.stop != .large { model.searchLowered() } }
         .onChange(of: scenePhase) {
-            if scenePhase == .background { navigator.pause() } else if scenePhase == .active {
-                navigator.resume()
+            if scenePhase == .background { navigator.enterBackground() } else if scenePhase == .active {
+                navigator.enterForeground()
                 AutoLogSender.shared.kick()
                 if !asking { Task { await locate(prompting: false) } }
             }
