@@ -51,6 +51,23 @@ public struct NavigationPlan: Sendable {
     }
 }
 
+extension NavigationPlan {
+    /// The plan from where the user is on its first edge, `edgeMeters` long: a reroute on the move starts with the edge being
+    /// travelled, whose beginning is behind them. Unchanged when they are not beside that edge.
+    public func starting(at point: Coordinate, edgeMeters: Double) -> NavigationPlan {
+        guard steps.count > 1, let first = steps.first, first.meters > 2,
+              let near = RouteLine.nearest(first.coordinates, to: point, toMeters: edgeMeters), near.meters <= 40 else { return self }
+        // A metre is always left, so the step keeps a line to follow.
+        let cut = min(near.along, edgeMeters, RouteLine.length(first.coordinates) - 1)
+        guard cut > 0 else { return self }
+        let share = min(1, cut / first.meters), rest = RouteLine.split(first.coordinates, atMeters: cut).ahead
+        guard rest.count > 1 else { return self }
+        let step = NavigationStep(maneuver: first.maneuver, instruction: first.instruction, street: first.street, meters: first.meters * (1 - share),
+                                  seconds: first.seconds * (1 - share), coordinates: rest, calmNote: first.calmNote)
+        return NavigationPlan(steps: [step] + steps.dropFirst(), mode: mode, meters: meters - first.meters * share, seconds: seconds - first.seconds * share)
+    }
+}
+
 extension Route {
     public func navigationPlan(mode: TravelMode) -> NavigationPlan {
         NavigationBuilder(route: self, mode: mode).build()
