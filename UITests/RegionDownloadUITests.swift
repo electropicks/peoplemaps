@@ -45,7 +45,7 @@ final class RegionDownloadUITests: PeoplemapsUITestCase {
         XCTAssertTrue(rowText(download).contains("Download King County"), rowText(download))
         XCTAssertTrue(rowText(download).contains("240 MB"), rowText(download))
         let footer = app.staticTexts["region-footer"].label
-        XCTAssertTrue(footer.hasPrefix("The whole county and 3 miles beyond, about 350 MB on your phone."), footer)
+        XCTAssertTrue(footer.hasPrefix("The whole county and 3 miles beyond, about 360 MB on your phone."), footer)
         let current = rowText(app.descendants(matching: .any)["region-current"])
         XCTAssertTrue(current.contains("On this phone") && current.contains("Seattle"), current)
         capture("region-offer", app: app)
